@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// LumiBooks, the server half: Memoria files a chat's old messages into chapters, binds old chapters into
+// Sigma Book, the server half: Memoria files a chat's old messages into chapters, binds old chapters into
 // arcs and presses old arcs into volumes. Each summary is placed in the prompt where the messages it
 // covers used to be, and those messages are hidden from the prompt.
 import crypto from 'node:crypto';
@@ -13,8 +13,8 @@ import {
 } from '../client/core/books.js';
 import { SETTING_LIMITS, TEXT_MAX, settingNumber, settingChoice, settingFlag } from '../client/limits.js';
 
-const ENTRIES = 'x_lumibooks_entries';
-const CHATS = 'x_lumibooks_chats';
+const ENTRIES = 'x_sigma_book_entries';
+const CHATS = 'x_sigma_book_chats';
 const CHANGED = 'the chat changed while Memoria was writing; nothing was filed';
 const STEP_CAP = 5000;
 // one automatic job files at most this many entries; the next message carries on, so an old long chat is not filed whole unasked
@@ -25,7 +25,7 @@ const AUTO_BACKOFF_MS = 10 * 60 * 1000;
 
 // append-only: an entry that ran is never edited, a change is a new entry
 export const migrations = [
-    `CREATE TABLE x_lumibooks_entries (
+    `CREATE TABLE x_sigma_book_entries (
         chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
         id TEXT NOT NULL,
         tier INTEGER NOT NULL,
@@ -47,8 +47,8 @@ export const migrations = [
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (chat_id, id));
-    CREATE INDEX x_lumibooks_entries_by_chat ON x_lumibooks_entries (chat_id, tier, number);
-    CREATE TABLE x_lumibooks_chats (
+    CREATE INDEX x_sigma_book_entries_by_chat ON x_sigma_book_entries (chat_id, tier, number);
+    CREATE TABLE x_sigma_book_chats (
         chat_id TEXT PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
         paused INTEGER NOT NULL DEFAULT 0,
         failure TEXT,
@@ -111,7 +111,7 @@ export function register(router, ctx) {
     // ---- rows
     const entriesOf = (db, chatId) => db.prepare(`SELECT * FROM ${ENTRIES} WHERE chat_id = ? ORDER BY tier, number`).all(chatId).map(entryOf);
     const chatRow = (db, chatId) => db.prepare(`SELECT * FROM ${CHATS} WHERE chat_id = ?`).get(chatId) || null;
-    const report = (db, chatId) => ctx.report(db, { entity: 'chat', op: 'updated', ids: [chatId], fields: ['lumibooks.entries'] });
+    const report = (db, chatId) => ctx.report(db, { entity: 'chat', op: 'updated', ids: [chatId], fields: ['sigma-book.entries'] });
     const shown = (msg) => ctx.messages.shown(msg);
     const digestRows = (rows) => digestSources(rows.map(r => shown(r.msg)), ctx.messages.digest);
 
@@ -125,8 +125,8 @@ export function register(router, ctx) {
     };
 
     // a message's own flags: filed (tagged and hidden) or let go
-    const fileMessage = (db, chatId, row, entryId) => ctx.stores.chats.patchChatMessage(db, chatId, row.seq, { extra: { hidden: true, lumibooks: { e: entryId } } }, { messageId: row.id });
-    const releaseMessage = (db, chatId, row) => ctx.stores.chats.patchChatMessage(db, chatId, row.seq, { extra: { hidden: null, lumibooks: null } }, { messageId: row.id });
+    const fileMessage = (db, chatId, row, entryId) => ctx.stores.chats.patchChatMessage(db, chatId, row.seq, { extra: { hidden: true, 'sigma-book': { e: entryId } } }, { messageId: row.id });
+    const releaseMessage = (db, chatId, row) => ctx.stores.chats.patchChatMessage(db, chatId, row.seq, { extra: { hidden: null, 'sigma-book': null } }, { messageId: row.id });
 
     // ---- one chat's steps never overlap, whatever job started them
     const chains = new Map();
@@ -422,7 +422,7 @@ export function register(router, ctx) {
                 if (r.entity === 'chat' && r.op === 'created' && r.branchOf && r.ids?.length) carryToBranch(db, r.ids[0], r.branchOf.chatId);
                 else if (r.entity === 'message' && r.op === 'created' && r.chatId) touched.add(r.chatId);
             } catch (e) {
-                console.warn(`[lumibooks] ${e.message}`);
+                console.warn(`[sigma-book] ${e.message}`);
             }
         }
         for (const chatId of touched) {
@@ -436,7 +436,7 @@ export function register(router, ctx) {
         const rows = db.prepare(`SELECT content FROM ${ENTRIES} WHERE chat_id = ? AND superseded_by IS NULL ORDER BY tier DESC, number ASC`).all(chatId);
         return rows.map(r => r.content).join('\n\n');
     };
-    ctx.macros.add('lumibooks', ({ db, chatId }) => placedFor(db, chatId));
+    ctx.macros.add('sigma_book', ({ db, chatId }) => placedFor(db, chatId));
     ctx.prompt.addBlock({
         id: 'books',
         text: ({ db, chatId }) => {

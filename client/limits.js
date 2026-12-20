@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// LumiBooks' settings ranges and choices, loaded by both halves (the server imports ../client/limits.js),
+// Sigma Book's settings ranges and choices, loaded by both halves (the server imports ../client/limits.js),
 // so one change moves both.
 
 export const SETTING_LIMITS = Object.freeze({

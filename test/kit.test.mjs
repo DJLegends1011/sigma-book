@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// LumiBooks in a real Sigma server (tools/extension-kit), a loopback model answering the filing calls.
+// Sigma Book in a real Sigma server (tools/extension-kit), a loopback model answering the filing calls.
 //     node --test test/kit.test.mjs
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,7 +46,7 @@ await new Promise(r => upstream.listen(0, '127.0.0.1', r));
 // startSigma runs lintExtension first; this is the same check, asserted
 test('lint finds nothing', () => assert.deepEqual(lintExtension(root), []));
 
-const sigma = await startSigma({ prefix: 'lumibooks-test', extensions: [root] });
+const sigma = await startSigma({ prefix: 'sigma-book-test', extensions: [root] });
 after(async () => {
     upstream.closeAllConnections?.();
     upstream.close();
@@ -54,14 +54,14 @@ after(async () => {
     sigma.close();
 });
 const me = sigma.session;
-const books = me.ext('lumibooks');
-await me.enable('lumibooks', true);
+const books = me.ext('sigma-book');
+await me.enable('sigma-book', true);
 const prof = await me.api('/llm/profiles', 'POST', { name: 'loopback', kind: 'openai', baseUrl: `http://127.0.0.1:${upstream.address().port}/v1`, apiKey: 'k', model: 'loop' });
 assert.ok(prof.status < 300, JSON.stringify(prof.body));
 
 const set = async (values) => {
     const patch = {};
-    for (const [k, v] of Object.entries(values)) patch[`ext:lumibooks:${k}`] = v;
+    for (const [k, v] of Object.entries(values)) patch[`ext:sigma-book:${k}`] = v;
     assert.equal((await me.api('/settings', 'PATCH', patch)).status, 200);
 };
 const DEFAULTS = { auto: true, lag: 40, window: 20, chapterTarget: 15, previous: 7, arcAfter: 6, arcLag: 7, arcTarget: 20, volumes: false, volumeAfter: 6, volumeLag: 2, volumeTarget: 25, placement: 'pre_history', role: 'assistant', memoria: true, retries: 2, chapterStyle: 'summary' };
@@ -144,10 +144,10 @@ test('a chat of 70 messages: one chapter is filed, tagged and hidden, and sits b
     const all = await msgs(chatId);
     for (let i = 0; i < 20; i++) {
         assert.equal(all[i].raw.extra?.hidden, true, `message ${i} hidden`);
-        assert.equal(all[i].raw.extra?.lumibooks?.e, e.id);
+        assert.equal(all[i].raw.extra?.['sigma-book']?.e, e.id);
     }
     assert.equal(all[20].raw.extra?.hidden, undefined);
-    assert.equal(all[20].raw.extra?.lumibooks, undefined);
+    assert.equal(all[20].raw.extra?.['sigma-book'], undefined);
 
     // the prompt: the entry as an assistant turn, right before the first message that is still read
     const prompt = await promptOf(chatId);
@@ -185,7 +185,7 @@ test('deleting a chapter lets its messages go; the same window is due again and 
     assert.equal(s.counts.covered, 0);
     assert.equal(s.counts.candidates, 30);
     const all = await msgs(chatId);
-    assert.ok(all.slice(0, 20).every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.lumibooks === undefined));
+    assert.ok(all.slice(0, 20).every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.['sigma-book'] === undefined));
     assert.equal((await books(`/chats/${chatId}/entries/${first.id}`, 'DELETE')).status, 404);
     // a manual file takes the window again and numbers it 1st
     const run = await books(`/chats/${chatId}/run`, 'POST', { action: 'chapter' });
@@ -249,7 +249,7 @@ test('a branch before the covered range has no books; one after it keeps them', 
     const e = await state(early.id);
     assert.deepEqual(e.entries, []);
     const early9 = await msgs(early.id);
-    assert.ok(early9.every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.lumibooks === undefined), 'its messages are visible again');
+    assert.ok(early9.every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.['sigma-book'] === undefined), 'its messages are visible again');
     // branch after the range (message 45): the chapter comes along, with the same id, and nothing is filed again
     calls.length = 0;
     const late = (await me.api(`/chats/${chatId}/branch`, 'POST', { seq: 45, messageId: all[45].id })).body;
@@ -261,7 +261,7 @@ test('a branch before the covered range has no books; one after it keeps them', 
     assert.equal(l.counts.covered, 20);
     const lateMsgs = await msgs(late.id);
     assert.equal(lateMsgs[3].raw.extra?.hidden, true);
-    assert.equal(lateMsgs[3].raw.extra?.lumibooks?.e, chapter.id);
+    assert.equal(lateMsgs[3].raw.extra?.['sigma-book']?.e, chapter.id);
     const prompt = await promptOf(late.id);
     assert.ok(prompt.some(m => m.content.includes('1st Summary Chapter Containing 20 Prior Turns')));
     // the parent is untouched
@@ -401,7 +401,7 @@ test('resync hides a message the user unhid and lets go of one whose chapter is 
     assert.equal(wiped.body.released, 20);
     now = await state(chatId);
     assert.deepEqual(now.entries, []);
-    assert.ok((await msgs(chatId)).every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.lumibooks === undefined));
+    assert.ok((await msgs(chatId)).every(m => m.raw.extra?.hidden === undefined && m.raw.extra?.['sigma-book'] === undefined));
     assert.ok(s.entries.length === 1);
 });
 
@@ -457,10 +457,10 @@ test('the page half loads; the window draws the filed books and the settings sec
     const page = await me.page();
     try {
         await page.boot();
-        assert.equal(page.host.getExtensionStatus('lumibooks').state, 'loaded');
+        assert.equal(page.host.getExtensionStatus('sigma-book').state, 'loaded');
         const win = page.host.getChatWindows().find(w => w.id === 'shelf');
         assert.ok(win, 'the window is registered');
-        assert.equal(win.label, 'LumiBooks');
+        assert.equal(win.label, 'Sigma Book');
         const el = page.document.createElement('div');
         win.render(el, { chatId, character: null, close() {} });
         await win.onOpen({ chatId, character: null, close() {} });
@@ -472,7 +472,7 @@ test('the page half loads; the window draws the filed books and the settings sec
         assert.match(html, /Window 10 \/ 20/);
         assert.match(html, /File automatically in this chat/);
         const sec = page.document.createElement('div');
-        page.host.renderSettingsSection('lumibooks', sec);
+        page.host.renderSettingsSection('sigma-book', sec);
         assert.match(sec.innerHTML, /Messages per chapter/);
         assert.match(sec.innerHTML, /Chapter prompt/);
         win.onClose?.({ chatId });
@@ -480,7 +480,7 @@ test('the page half loads; the window draws the filed books and the settings sec
         console.error = was;
         await page.close();
     }
-    assert.deepEqual(errors.filter(l => l.includes('lumibooks')), []);
+    assert.deepEqual(errors.filter(l => l.includes('sigma-book')), []);
 });
 
 test('an old long chat is filed a few entries per message, never whole unasked; a pause stops a running job', async () => {

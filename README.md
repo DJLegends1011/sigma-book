@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# LumiBooks
+# Sigma Book
 
 A Project Σ extension. Memoria the librarian files the old messages of a chat into **chapters** (a summary of a
 window of messages), binds old chapters into **arcs** and, if you switch volumes on, presses old arcs into
@@ -9,11 +9,11 @@ from the prompt, so the story keeps its order and a long chat fits. A port of AM
 
 ## Use it
 
-1. Switch LumiBooks on in Settings > Extensions and pick a connection for Memoria (or leave it empty: she uses the
+1. Switch Sigma Book on in Settings > Extensions and pick a connection for Memoria (or leave it empty: she uses the
    chat's own).
 2. Chat. Once the chat holds more than the **lag** (40) plus a **window** (20) of messages the prompt reads, Memoria
    files the oldest 20 as chapter 1. She works in the background with no tab open; the bell shows her job.
-3. Open the **LumiBooks** window in a chat (the book icon). It shows how much is filed, what is ready, every
+3. Open the **Sigma Book** window in a chat (the book icon). It shows how much is filed, what is ready, every
    chapter, arc and volume (open one to read, edit, write it again or delete it), and a **Preview prompt** that
    shows the exact messages she would be sent without calling a model.
 
@@ -26,14 +26,14 @@ and automation leaves that chat alone for 10 minutes so a broken connection isn'
 **Retry** and the other buttons work at once. One automatic job files at most five entries, so an old long chat
 catches up a few entries per message; **File all** files everything that is due at once.
 
-`{{lumibooks}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
-{{lumibooks}}" to stop the automatic block).
+`{{sigma_book}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
+{{sigma_book}}" to stop the automatic block).
 
 ## What it reads, writes and sends
 
 - **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries.
-- **Writes:** its two tables (`x_lumibooks_entries`, `x_lumibooks_chats`, both declared for LAN Sync), and
-  `extra.lumibooks` and `extra.hidden` on every message it has filed. Deleting an entry, wiping the books or
+- **Writes:** its two tables (`x_sigma_book_entries`, `x_sigma_book_chats`, both declared for LAN Sync), and
+  `extra['sigma-book']` and `extra.hidden` on every message it has filed. Deleting an entry, wiping the books or
   Resync visibility clears them again where they no longer belong.
 - **Sends:** the covered messages (and the earlier summaries, as context) to the connection you pick, as the user
   message of a filing call, fenced as quoted text. Nothing leaves Sigma otherwise.
@@ -49,8 +49,8 @@ catches up a few entries per message; **File all** files everything that is due 
 
 ## Before you switch it off
 
-The messages Memoria filed stay hidden when LumiBooks is switched off or removed, but the books stop reaching the
-prompt, so the model loses that part of the story. First open the LumiBooks window in each filed chat and use
+The messages Memoria filed stay hidden when Sigma Book is switched off or removed, but the books stop reaching the
+prompt, so the model loses that part of the story. First open the Sigma Book window in each filed chat and use
 **Maintenance > Wipe books**: it shows every filed message again and deletes the books.
 
 A branch keeps the books that end before the branch point. A chapter the branch cuts through is dropped (its
@@ -59,7 +59,7 @@ messages show again), and so is a chapter whose messages were deleted after it w
 ## Coexistence
 
 The bundled **Memory** extension also summarizes a chat and places its summary in the prompt. Switch Memory off for
-chats LumiBooks files, or both summarize the same messages.
+chats Sigma Book files, or both summarize the same messages.
 
 ## Next steps
 

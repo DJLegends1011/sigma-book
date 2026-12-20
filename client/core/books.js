@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// LumiBooks' logic with no page and no database in it: what is due, what a prompt holds, how an answer
+// Sigma Book's logic with no page and no database in it: what is due, what a prompt holds, how an answer
 // reads. The server half imports it as ../client/core/books.js and the tests import it as it is.
 //
 // An entry here is { id, tier (1 chapter, 2 arc, 3 volume), number, title, content, keywords, comment,
@@ -51,7 +51,7 @@ export function headerFor(tier, number, { children = 0, turns = 0 } = {}) {
 
 /** The chapter a message is filed in, or null. */
 export function tagOf(msg) {
-    const e = msg?.extra?.lumibooks?.e;
+    const e = msg?.extra?.['sigma-book']?.e;
     return typeof e === 'string' && e ? e : null;
 }
 

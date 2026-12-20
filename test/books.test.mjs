@@ -23,7 +23,7 @@ const visible = (msg) => !msg.extra?.hidden && !msg.is_system && !!msg.mes;
 const row = (seq, extra) => ({ id: 100 + seq, seq, msg: { name: seq % 2 ? 'Ann' : 'Bo', mes: `m${seq}`, ...(extra ? { extra } : {}) } });
 const rowsOf = (n, tagged = {}) => Array.from({ length: n }, (_, i) => row(i, tagged[i]));
 const ent = (id, tier, number, extra = {}) => ({ id, tier, number, title: `t${id}`, content: `c${id}`, keywords: [], comment: '', sources: [], turns: 3, supersededBy: null, ...extra });
-const tag = (e, hidden = true) => ({ lumibooks: { e }, ...(hidden ? { hidden: true } : {}) });
+const tag = (e, hidden = true) => ({ 'sigma-book': { e }, ...(hidden ? { hidden: true } : {}) });
 
 test('headers and ordinals', () => {
     assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
@@ -268,9 +268,9 @@ test('parseSummary: plain, fenced, prose around, array content, junk', () => {
 });
 
 test('tagOf reads only a chapter id', () => {
-    assert.equal(tagOf({ extra: { lumibooks: { e: 'abc' } } }), 'abc');
-    assert.equal(tagOf({ extra: { lumibooks: {} } }), null);
-    assert.equal(tagOf({ extra: { lumibooks: { e: 5 } } }), null);
+    assert.equal(tagOf({ extra: { 'sigma-book': { e: 'abc' } } }), 'abc');
+    assert.equal(tagOf({ extra: { 'sigma-book': {} } }), null);
+    assert.equal(tagOf({ extra: { 'sigma-book': { e: 5 } } }), null);
     assert.equal(tagOf({}), null);
     assert.equal(tagOf(null), null);
 });

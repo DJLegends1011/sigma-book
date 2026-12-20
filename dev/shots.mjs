@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Headless Chromium check of the LumiBooks window on a throwaway Sigma (Termux recipe, testing.md §3).
+// Headless Chromium check of the Sigma Book window on a throwaway Sigma (Termux recipe, testing.md §3).
 //     node dev/shots.mjs            # writes dev/shots/*.png and prints what it measured
 import fs from 'node:fs';
 import http from 'node:http';
@@ -38,24 +38,24 @@ const upstream = http.createServer(async (req, res) => {
 });
 await new Promise(r => upstream.listen(0, '127.0.0.1', r));
 
-const sigma = await startSigma({ prefix: 'lumibooks-shots', extensions: [root] });
+const sigma = await startSigma({ prefix: 'sigma-book-shots', extensions: [root] });
 const { attachFeed } = await import(pathToFileURL(path.join(SIGMA, 'server/lib/feed.js')).href);
 const { config } = await import(pathToFileURL(path.join(SIGMA, 'server/config.js')).href);
-if (!config.dataDir.includes('lumibooks-shots')) throw new Error(`not a throwaway home: ${config.dataDir}`);
+if (!config.dataDir.includes('sigma-book-shots')) throw new Error(`not a throwaway home: ${config.dataDir}`);
 attachFeed(sigma.server);
 const me = sigma.session;
 const report = { shots: [] };
 try {
-    await me.enable('lumibooks', true);
+    await me.enable('sigma-book', true);
     await me.api('/llm/profiles', 'POST', { name: 'loopback', kind: 'openai', baseUrl: `http://127.0.0.1:${upstream.address().port}/v1`, apiKey: 'k', model: 'loop' });
-    const set = (v) => me.api('/settings', 'PATCH', Object.fromEntries(Object.entries(v).map(([k, x]) => [`ext:lumibooks:${k}`, x])));
+    const set = (v) => me.api('/settings', 'PATCH', Object.fromEntries(Object.entries(v).map(([k, x]) => [`ext:sigma-book:${k}`, x])));
     await set({ lag: 6, window: 5, arcAfter: 3, arcLag: 2, volumes: true, volumeAfter: 2, volumeLag: 1 });
     const { id: charId } = await me.importCard({ name: 'Wren', description: 'A quiet librarian.', first_mes: 'Hello.' });
     const chat = (await me.api(`/characters/${charId}/chats`, 'POST', { name: 'The long ride' })).body.id;
     const messages = Array.from({ length: 79 }, (_, i) => ({ name: i % 2 ? 'Wren' : 'User', is_user: i % 2 === 0, is_system: false, mes: `Line ${i} of the story.`, send_date: 1700000000000 + i * 1000 }));
     await me.api(`/chats/${chat}/messages`, 'PUT', { messages });
     await me.api(`/chats/${chat}/messages`, 'POST', { mes: 'The eightieth line, which wakes the librarian.' });
-    const books = me.ext('lumibooks');
+    const books = me.ext('sigma-book');
     for (let i = 0; i < 100; i++) {
         await new Promise(r => setTimeout(r, 200));
         const s = (await books(`/chats/${chat}`)).body;
@@ -89,60 +89,60 @@ try {
             if (mobile) {
                 await page.click('#chatConvOptions');
                 await page.waitForTimeout(500);
-                await page.click('[data-opt="win:extBtn-lumibooks-shelf"]');
+                await page.click('[data-opt="win:extBtn-sigma-book-shelf"]');
             } else {
-                await page.click('#extBtn-lumibooks-shelf');
+                await page.click('#extBtn-sigma-book-shelf');
             }
-            await page.waitForSelector('#extWin-lumibooks-shelf .lbk-head', { timeout: 20000 });
-            await page.waitForFunction(() => !!document.querySelector('#extWin-lumibooks-shelf .lbk-covers')?.textContent, null, { timeout: 20000 }).catch(async (e) => {
+            await page.waitForSelector('#extWin-sigma-book-shelf .sbk-head', { timeout: 20000 });
+            await page.waitForFunction(() => !!document.querySelector('#extWin-sigma-book-shelf .sbk-covers')?.textContent, null, { timeout: 20000 }).catch(async (e) => {
                 await page.screenshot({ path: path.join(OUT, `debug-${label}.png`) });
-                report.debug = { text: await page.evaluate(() => document.querySelector('#extWin-lumibooks-shelf')?.innerText.slice(0, 600)), errs };
+                report.debug = { text: await page.evaluate(() => document.querySelector('#extWin-sigma-book-shelf')?.innerText.slice(0, 600)), errs };
                 throw e;
             });
             await page.waitForTimeout(500);
         };
         await openWindow(chat);
-        const win = '#extWin-lumibooks-shelf';
+        const win = '#extWin-sigma-book-shelf';
         await shot('1-shelf');
         const geom = await page.evaluate((w) => {
             const el = document.querySelector(w);
             const over = [...el.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > el.getBoundingClientRect().right + 1 && getComputedStyle(e).position !== 'fixed').slice(0, 5).map(e => e.className);
-            return { docScrollWidth: document.documentElement.scrollWidth, winRight: Math.round(el.getBoundingClientRect().right), over, head: el.querySelector('.lbk-covers')?.textContent, chip: el.querySelector('.lbk-chip')?.textContent, pills: [...el.querySelectorAll('.lbk-pill')].map(p => p.textContent), notes: [...el.querySelectorAll('.lbk-note-text')].map(p => p.textContent), sections: [...el.querySelectorAll('.lbk-section-title')].map(p => p.textContent), entries: el.querySelectorAll('.lbk-entry').length };
+            return { docScrollWidth: document.documentElement.scrollWidth, winRight: Math.round(el.getBoundingClientRect().right), over, head: el.querySelector('.sbk-covers')?.textContent, chip: el.querySelector('.sbk-chip')?.textContent, pills: [...el.querySelectorAll('.sbk-pill')].map(p => p.textContent), notes: [...el.querySelectorAll('.sbk-note-text')].map(p => p.textContent), sections: [...el.querySelectorAll('.sbk-section-title')].map(p => p.textContent), entries: el.querySelectorAll('.sbk-entry').length };
         }, win);
         report[label] = geom;
         // open the first entry, then edit it
-        await page.click(`${win} .lbk-entry > summary`);
+        await page.click(`${win} .sbk-entry > summary`);
         await page.waitForTimeout(300);
         await shot('2-open');
-        await page.click(`${win} .lbk-entry[open] [data-lbk-entry="edit"]`);
+        await page.click(`${win} .sbk-entry[open] [data-sbk-entry="edit"]`);
         await page.waitForTimeout(300);
         await shot('3-edit');
         // type into the editor and let a read land: the typed text must stay
-        await page.fill(`${win} [data-lbk-edit="content"]`, 'My words, typed by hand.');
-        await page.evaluate(() => document.querySelector('#extWin-lumibooks-shelf')); 
-        await me.ext('lumibooks')(`/chats/${chat}`, 'PUT', { paused: true });
+        await page.fill(`${win} [data-sbk-edit="content"]`, 'My words, typed by hand.');
+        await page.evaluate(() => document.querySelector('#extWin-sigma-book-shelf')); 
+        await me.ext('sigma-book')(`/chats/${chat}`, 'PUT', { paused: true });
         await page.waitForTimeout(1500);
-        report[`${label}EditKept`] = await page.inputValue(`${win} [data-lbk-edit="content"]`);
-        await me.ext('lumibooks')(`/chats/${chat}`, 'PUT', { paused: false });
-        await page.click(`${win} [data-lbk-entry="cancel"]`);
+        report[`${label}EditKept`] = await page.inputValue(`${win} [data-sbk-edit="content"]`);
+        await me.ext('sigma-book')(`/chats/${chat}`, 'PUT', { paused: false });
+        await page.click(`${win} [data-sbk-entry="cancel"]`);
         // the prompt preview
-        await page.click(`${win} [data-lbk="preview"]`);
-        await page.waitForSelector('.lbk-preview .lbk-prompt', { timeout: 15000 });
+        await page.click(`${win} [data-sbk="preview"]`);
+        await page.waitForSelector('.sbk-preview .sbk-prompt', { timeout: 15000 });
         await page.waitForTimeout(400);
         await shot('4-preview');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
         // maintenance fold
-        await page.evaluate((w) => { const f = document.querySelector(`${w} .lbk-maint`); f.open = true; f.scrollIntoView(); }, win);
+        await page.evaluate((w) => { const f = document.querySelector(`${w} .sbk-maint`); f.open = true; f.scrollIntoView(); }, win);
         await page.waitForTimeout(300);
         await shot('5-maintenance');
         report[`${label}Errors`] = errs;
         // settings section
         await page.evaluate(() => window.openSettingsToSection?.('extensions'));
         await page.waitForTimeout(800);
-        await page.click('[data-ext-more="lumibooks"]').catch(() => {});
-        await page.waitForSelector('[data-ext-section="lumibooks"]', { timeout: 10000 }).catch(() => {});
-        await page.evaluate(() => document.querySelector('[data-ext-section="lumibooks"]')?.scrollIntoView({ block: 'start' }));
+        await page.click('[data-ext-more="sigma-book"]').catch(() => {});
+        await page.waitForSelector('[data-ext-section="sigma-book"]', { timeout: 10000 }).catch(() => {});
+        await page.evaluate(() => document.querySelector('[data-ext-section="sigma-book"]')?.scrollIntoView({ block: 'start' }));
         await page.waitForTimeout(600);
         await shot('6-settings');
         await ctxp.close();
@@ -158,8 +158,8 @@ try {
         await page.waitForTimeout(600);
         await page.click('#chatConvOptions');
         await page.waitForTimeout(500);
-        await page.click('[data-opt="win:extBtn-lumibooks-shelf"]');
-        await page.waitForSelector('#extWin-lumibooks-shelf .lbk-empty', { timeout: 20000 });
+        await page.click('[data-opt="win:extBtn-sigma-book-shelf"]');
+        await page.waitForSelector('#extWin-sigma-book-shelf .sbk-empty', { timeout: 20000 });
         await page.waitForTimeout(400);
         const file = path.join(OUT, '7-empty-phone.png');
         await page.screenshot({ path: file });

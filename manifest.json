@@ -1,15 +1,15 @@
 {
-    "id": "lumibooks",
-    "name": "LumiBooks",
+    "id": "sigma-book",
+    "name": "Sigma Book",
     "version": "0.1.0",
     "author": "DJLegends",
-    "description": "Memoria the librarian files old chat messages into chapters, binds old chapters into arcs and presses old arcs into volumes. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden from the prompt, so the story keeps its order and a long chat fits. A port of AMousePad's LumiBooks.",
+    "description": "Memoria the librarian files old chat messages into chapters, binds old chapters into arcs and presses old arcs into volumes. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden from the prompt, so the story keeps its order and a long chat fits. Based on AMousePad's LumiBooks for Lumiverse; not affiliated.",
     "requires": { "api": "2.14" },
     "defaultOff": true,
     "lanSync": {
         "tables": [
-            "x_lumibooks_entries",
-            "x_lumibooks_chats"
+            "x_sigma_book_entries",
+            "x_sigma_book_chats"
         ]
     },
     "contributes": ["chat.window"],

@@ -1,4 +1,6 @@
-# LumiBooks for Sigma: spec for 0.1.0 (Books)
+# Sigma Book: spec for 0.1.0 (Books)
+
+Renamed from "LumiBooks" on 2026-12-20 (id `sigma-book`) to keep clear of the original's name; the design below is unchanged.
 
 Port of AMousePad's LumiBooks 2.0.1 (Lumiverse extension, AGPL-3.0-only,
 https://github.com/AMousePad/LumiBooks, read at b1c7e05). Checked against Sigma 1.7.0, extension api 2.14.
@@ -26,15 +28,15 @@ root/rebase across chats, profiles, lessons and the Memoria picture, live stream
 
 | LumiBooks (Lumiverse) | Sigma door |
 |---|---|
-| summaries stored as world-book entries | own table `x_lumibooks_entries` (a chat slot would put every summary into `chat_metadata`, which every chat open reads) |
+| summaries stored as world-book entries | own table `x_sigma_book_entries` (a chat slot would put every summary into `chat_metadata`, which every chat open reads) |
 | interceptor splices summaries in place | `ctx.prompt.addBlock` `pre_history`: extension blocks land after the preset's pre-history blocks and right before chat history (`assembleBlocks`, `server/llm/preset.js`). Because covered messages are always the oldest and hidden, "right before the history" is "in place". |
-| hides covered messages | `ctx.stores.chats.patchChatMessage(db, chatId, seq, { extra: { hidden: true, lumibooks: { e: <chapterId> } } }, { messageId })` (`server/db/chats-store.js`); `extra.<id>` is where extensions keep data on a message (`Message.extra`, `docs/extensions.d.ts`) |
+| hides covered messages | `ctx.stores.chats.patchChatMessage(db, chatId, seq, { extra: { hidden: true, 'sigma-book': { e: <chapterId> } } }, { messageId })` (`server/db/chats-store.js`); `extra.<id>` is where extensions keep data on a message (`Message.extra`, `docs/extensions.d.ts`) |
 | generation via a connection | `ctx.llm.chat(db, { messages, profileSetting: 'profileId', chatId, params }, { signal })` |
 | runs after each message | `ctx.events.on` message `created` → `ctx.jobs.run` (bundled `memory` server half is the model) |
 | fork handling | `ctx.events.on` chat `created` with `branchOf` (branch copies messages with their `extra`, new ids, same seqs: `server/db/chat-branch.js`) |
 | tokenizer | none for extensions: approximate tokens as `ceil(chars / 4)` (LumiBooks' own fallback) and say "about" in the UI |
 
-**Coverage lives on the messages.** A covered message carries `extra.lumibooks = { e: '<chapter id>' }` and
+**Coverage lives on the messages.** A covered message carries `extra['sigma-book'] = { e: '<chapter id>' }` and
 `extra.hidden = true`. A chapter's sources are the messages tagged with its id, found by reading the chat;
 nothing stores message ids or seqs as truth (deletes renumber seqs; branches give new ids). Arcs and volumes
 name their source entries by id.
@@ -42,7 +44,7 @@ name their source entries by id.
 ## Data
 
 ```sql
-CREATE TABLE x_lumibooks_entries (
+CREATE TABLE x_sigma_book_entries (
     chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
     id TEXT NOT NULL,
     tier INTEGER NOT NULL,            -- 1 chapter, 2 arc, 3 volume
@@ -60,15 +62,15 @@ CREATE TABLE x_lumibooks_entries (
     model TEXT NOT NULL DEFAULT '', style TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     PRIMARY KEY (chat_id, id));
-CREATE TABLE x_lumibooks_chats (
+CREATE TABLE x_sigma_book_chats (
     chat_id TEXT PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
     paused INTEGER NOT NULL DEFAULT 0,
     failure TEXT, failure_at INTEGER);
 ```
 
 Both tables are declared in the manifest's `lanSync.tables`. Ids: `crypto.randomUUID()`.
-Every write that changes entries reports `ctx.report(db, { entity: 'chat', op: 'updated', ids: [chatId], fields: ['lumibooks.entries'] })`
-inside its transaction (the window listens for `chat.updated` with a `lumibooks.` field, like Memory).
+Every write that changes entries reports `ctx.report(db, { entity: 'chat', op: 'updated', ids: [chatId], fields: ['sigma-book.entries'] })`
+inside its transaction (the window listens for `chat.updated` with a `sigma-book.` field, like Memory).
 
 ## Settings (manifest defaults; ranges in `client/limits.js`, read by both halves)
 
@@ -88,7 +90,7 @@ inside its transaction (the window listens for `chat.updated` with a `lumibooks.
 | volumeAfter | 6 | 2–100 | |
 | volumeLag | 2 | 0–100 | |
 | volumeTarget | 25 | 5–95 | % |
-| placement | 'pre_history' | pre_history, none | none = only through `{{lumibooks}}` |
+| placement | 'pre_history' | pre_history, none | none = only through `{{sigma_book}}` |
 | role | 'assistant' | system, user, assistant | role of the placed block (LumiBooks places summaries as assistant turns) |
 | memoria | true | bool | Memoria's persona line and her one-line comment |
 | temperature | 0.4 | 0–2 | |
@@ -100,7 +102,7 @@ inside its transaction (the window listens for `chat.updated` with a `lumibooks.
 
 `rows` = `ctx.stores.chats.listMessageRows(db, chatId)`; `visible` = rows where `ctx.prompt.visible(msg)`.
 
-- **Candidates** = the visible rows that carry no `extra.lumibooks`, minus the newest `lag` visible rows
+- **Candidates** = the visible rows that carry no `extra['sigma-book']`, minus the newest `lag` visible rows
   (so a visible-but-tagged message, which only a user unhide makes, still counts toward the lag).
 - **Chapter due** when candidates ≥ window: the chapter is the oldest `window` candidates.
   Manual "File chapter" takes the oldest `min(window, candidates)` when there is at least one.
@@ -160,7 +162,7 @@ user + chatId), whatever job started them.
   due, then arcs while due, then volumes while due; `progress()` per step; stops on `signal.aborted`.
 - Manual actions use key `act:<chatId>` with their own label: `chapter`, `all` (the auto loop for chapters only, then arcs/volumes as due), `arc`,
   `volume`, `regenerate:<entryId>`, `rebuild` (wipe, then the auto loop ignoring `auto`).
-- A failed step stores `failure`/`failure_at` in `x_lumibooks_chats` and throws (the bell shows it).
+- A failed step stores `failure`/`failure_at` in `x_sigma_book_chats` and throws (the bell shows it).
 - `message created` records: for each chat, when `auto` is on, the chat is not paused, something is due and no
   `auto:`/`act:` job is queued or running for it, queue the auto job. Wrap any write + report in `db.transaction`.
 - `chat created` with `branchOf`: copy the parent's entries (same ids) into the branch. A chapter whose tagged
@@ -195,11 +197,11 @@ user + chatId), whatever job started them.
 ## Prompt block and macro
 
 `ctx.prompt.addBlock({ id: 'books', text })`: '' when nothing is placed or `placement` is `none`, else
-`{ text, position: 'pre_history', role }`. `ctx.macros.add('lumibooks', …)` answers the placed text whatever the placement.
+`{ text, position: 'pre_history', role }`. `ctx.macros.add('sigma_book', …)` answers the placed text whatever the placement.
 
 ## Window (`chat.window`, copies the bundled Memory window's surface)
 
-`ctx.ui.addChatWindow({ id: 'shelf', label: 'LumiBooks', icon: 'fa-book-bookmark', … })`, following the chat with
+`ctx.ui.addChatWindow({ id: 'shelf', label: 'Sigma Book', icon: 'fa-book-bookmark', … })`, following the chat with
 `ctx.chats.follow` (read/moved/apply/fail/working/soonMs/pollMs, as Memory does). **Do not repaint the whole body
 on every read** (phone scroll and typing break): paint the head every read, rebuild the shelf only when the entries'
 ids/updatedAt change, and never touch an entry being edited.
@@ -212,7 +214,7 @@ Top to bottom:
 5. Switch: "File automatically in this chat" (the per-chat pause; shows the account switch's state when `auto` is off).
 6. Shelf: Volumes, Arcs, Chapters (active only), newest first within each, each a fold: summary line `Chapter 12 · Title · #201–#220 · 20 turns · ~2,900 → ~430 tokens`, Memoria's comment dim under it; open = the content, keywords, and verbs Edit (inline textarea, Save/Cancel), Regenerate, Delete (confirm). A "Bound into arcs (n)" fold lists superseded entries read-only.
 7. Maintenance fold: Resync visibility, Rebuild books (confirm), Wipe books (confirm, danger).
-Empty state: what LumiBooks does in two sentences and when the first chapter will come (`after N more messages`).
+Empty state: what Sigma Book does in two sentences and when the first chapter will come (`after N more messages`).
 
 Settings section (`ctx.ui.addSettingsSection`): the table above grouped Writing (connection, temperature, JSON mode,
 retries, Memoria), Chapters, Arcs, Volumes, Placement, Prompts (textareas with a "built-in if empty" hint).
@@ -229,7 +231,7 @@ retries, Memoria), Chapters, Arcs, Volumes, Placement, Prompts (textareas with a
 
 ## README
 
-What it reads (the chat's messages, names), writes (its two tables; `extra.lumibooks` and `extra.hidden` on covered
+What it reads (the chat's messages, names), writes (its two tables; `extra['sigma-book']` and `extra.hidden` on covered
 messages), sends (the covered messages and earlier summaries to the connection you pick). Credits: LumiBooks by
 AMousePad (AGPL-3.0-only), prompts and Memoria's persona from it, not affiliated. Differences from LumiBooks.
-Next steps = the out-of-scope list. Coexistence: switch the bundled Memory off for chats LumiBooks files, or both summarize.
+Next steps = the out-of-scope list. Coexistence: switch the bundled Memory off for chats Sigma Book files, or both summarize.
