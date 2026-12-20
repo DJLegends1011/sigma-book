@@ -29,6 +29,28 @@ catches up a few entries per message; **File all** files everything that is due 
 `{{sigma_book}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
 {{sigma_book}}" to stop the automatic block).
 
+## Models tested
+
+Filing is note-taking: the connection has to keep the facts, keep to the length it is asked for, and answer the JSON.
+A small, fast model does this well, so give Sigma Book a connection of its own instead of your roleplay model.
+
+One chapter (20 messages, about 7,800 prompt tokens, an adult roleplay) was filed with the default Summary style by
+each model below on 2026-12-20. It asked for about 782 words (15%). "Facts" counts 12 details checked against the
+messages.
+
+| Model | Length (782 asked) | Time | Facts | Verdict |
+|---|---|---|---|---|
+| GPT 6.2 sol (subscription) | 696 (89%) | 26 s | 10/12 | **Preferred**: on length, clear, names what is still unresolved; no extra cost on a subscription |
+| Gemini 4 helium | 739 (95%) | 12 s | 10/12 | **Fastest good one**: on length, one small slip |
+| Muse Wonder 1.0 | 955 (122%) | 17 s | 12/12 | Most complete, but long and a big model |
+| Muse Spark 1.3 | 1,172 (150%) | 35 s | 12/12 | Accurate but too long; its style changes from run to run. With the Minimal style it keeps to length (677) but drops names and takes 55 s |
+| Gemini flash (latest) | 648 (83%) | 32 s | 5/12 | Not recommended: vague, invented a time of day |
+| Gemini flash-lite (latest) | 625 (80%) | 16 s | 7/12 | Not recommended: loses details |
+
+All six answered valid JSON on the first try. Thinking models spend hidden tokens on top of the answer (Gemini flash-lite
+about 4,500, Spark with Minimal about 4,400), so a short answer is not always a cheap one. Your results will differ by
+story; **Preview prompt** in the window shows exactly what is sent, so you can try a model on your own chat.
+
 ## What it reads, writes and sends
 
 - **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries.
