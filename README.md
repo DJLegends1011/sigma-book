@@ -21,6 +21,10 @@ Numbers: the newest `lag` messages are never filed; a chapter takes `window` mes
 arc (the newest `arcLag` chapters are never bound); with volumes on, `volumeAfter` arcs make a volume. Token counts
 are about a quarter of the characters, because no tokenizer reaches an extension, so the window says "about".
 
+When a filing fails (the connection is down, or the model doesn't answer the JSON asked for), the window says why,
+and automation leaves that chat alone for 10 minutes so a broken connection isn't asked again on every message.
+**Retry** and the other buttons work at once.
+
 `{{lumibooks}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
 {{lumibooks}}" to stop the automatic block).
 

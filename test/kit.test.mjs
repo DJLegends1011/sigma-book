@@ -319,6 +319,17 @@ test('an answer that is not JSON is asked again, then fails naming the answer', 
         assert.match(s.failed.message, /I could not do that, sorry\./);
         assert.deepEqual(s.entries, []);
     } finally { mock.junk = 0; await set({ retries: 2, auto: true }); }
+    // a failed chat is left alone by automation for a while: a new message asks the model nothing
+    calls.length = 0;
+    await append(chatTwo, 'The seventy-first line.');
+    await new Promise(r => setTimeout(r, 500));
+    assert.equal(calls.length, 0, 'no automatic retry right after a failure');
+    assert.equal((await state(chatTwo)).working, null);
+    // the manual verbs still work at once, and success clears the failure
+    assert.equal((await books(`/chats/${chatTwo}/run`, 'POST', { action: 'chapter' })).status, 200);
+    const after = await settle(chatTwo);
+    assert.equal(after.failed, null);
+    assert.equal(after.entries.length, 1);
 });
 
 test('the prompt preview answers the exact messages, or says why nothing would be filed', async () => {

@@ -18,6 +18,8 @@ const CHATS = 'x_lumibooks_chats';
 const CHANGED = 'the chat changed while Memoria was writing; nothing was filed';
 const STEP_CAP = 5000;
 const FAILURE_CHARS = 600;
+// after a failed filing, automation leaves the chat alone this long: a broken connection is not asked again on every message
+const AUTO_BACKOFF_MS = 10 * 60 * 1000;
 
 // append-only: an entry that ran is never edited, a change is a new entry
 export const migrations = [
@@ -394,7 +396,9 @@ export function register(router, ctx) {
     function maybeFile(db, chatId) {
         if (!ctx.stores.chats.chatExists(db, chatId)) return;
         const s = readSettings(db);
-        if (!s.auto || chatRow(db, chatId)?.paused) return;
+        const row = chatRow(db, chatId);
+        if (!s.auto || row?.paused) return;
+        if (row?.failure && Date.now() - (row.failure_at || 0) < AUTO_BACKOFF_MS) return;
         if (onTheWay(jobsOf(db, chatId)).length) return;
         // nothing is filed yet and too few messages to reach the first chapter: no need to read them
         const any = db.prepare(`SELECT 1 FROM ${ENTRIES} WHERE chat_id = ? LIMIT 1`).get(chatId);
