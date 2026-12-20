@@ -163,9 +163,12 @@ export function untilFirstChapter(plan, settings) {
 
 // ---- digests: a source is what it said when it was filed
 
-/** One digest of the sources' shown text: parts are [id, text] pairs, digest is ctx.messages.digest. */
-export function digestSources(parts, digest) {
-    return digest(parts.map(([id, text]) => `${id}:${digest(String(text ?? ''))}`).join(','));
+/**
+ * One digest of the sources' shown texts, in order, by ctx.messages.digest. It holds the texts and
+ * nothing of ids or places, so a branch's copy of a chapter's messages gives the same one.
+ */
+export function digestSources(texts, digest) {
+    return digest(texts.map(text => digest(String(text ?? ''))).join(','));
 }
 
 // ---- branches

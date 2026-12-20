@@ -142,11 +142,12 @@ test('placed text: volumes, arcs, chapters, each by number, superseded left out'
     assert.equal(placedText([]), '');
 });
 
-test('digests move with a source text', () => {
+test('digests move with a source text and its count, not with ids', () => {
     const digest = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
-    assert.equal(digestSources([[1, 'ab'], [2, 'c']], digest), digest(`1:${digest('ab')},2:${digest('c')}`));
-    assert.notEqual(digestSources([[1, 'ab']], digest), digestSources([[1, 'abc']], digest));
-    assert.notEqual(digestSources([[1, 'ab']], digest), digestSources([[1, 'ab'], [2, 'x']], digest));
+    assert.equal(digestSources(['ab', 'c'], digest), digest(`${digest('ab')},${digest('c')}`));
+    assert.notEqual(digestSources(['ab'], digest), digestSources(['abc'], digest));
+    assert.notEqual(digestSources(['ab'], digest), digestSources(['ab', 'x'], digest));
+    assert.notEqual(digestSources(['ab', 'c'], digest), digestSources(['c', 'ab'], digest));
 });
 
 test('a branch drops a cut chapter and everything above it, and revives what is left', () => {
