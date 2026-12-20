@@ -1,6 +1,6 @@
 # Sigma Book: spec for 0.1.0 (Books)
 
-Renamed from "LumiBooks" on 2026-12-20 (id `sigma-book`) to keep clear of the original's name; the design below is unchanged.
+Renamed from "LumiBooks" on 2026-12-20 (id `sigma-book`) to keep clear of the original's name; it has since lost the original's persona and gained an optional Voice (see the settings table).
 
 Port of AMousePad's LumiBooks 2.0.1 (Lumiverse extension, AGPL-3.0-only,
 https://github.com/AMousePad/LumiBooks, read at b1c7e05). Checked against Sigma 1.7.0, extension api 2.14.
@@ -221,7 +221,7 @@ retries, voice), Chapters, Arcs, Volumes, Placement, Prompts (textareas with a "
 ## Tests
 
 - `test/books.test.mjs`: planning (candidates, lag counting with strays, due rules, numbers, placed order), headers,
-  parse (fenced, prose around JSON, array content, junk), prompt assembly (variables, pick letters, custom prompt, fence).
+  parse (fenced, prose around JSON, array content, junk), prompt assembly (variables, voice, custom prompt, fence).
 - `test/kit.test.mjs` (`tools/extension-kit` `startSigma`): lint `[]`; boot; a chat of 70 messages with a loopback
   model answering fixed JSON: auto files chapters 1–1 (window 20, lag 40 → 1 chapter), messages tagged+hidden,
   the prompt (dry-run prompt route of the chat) holds the header right before the first visible message;

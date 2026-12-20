@@ -226,11 +226,11 @@ test('a voice: a long card name is cut to 80 characters in the lead', () => {
 
 test('an own prompt gets {{opener}} and {{short_comment_rules}}; names it does not know stay as written', () => {
     const system = buildPrompt({
-        kind: 'chapter', templates, custom: 'A {{opener}} B {{short_comment_rules}} C {{memoria_opener}}',
+        kind: 'chapter', templates, custom: 'A {{opener}} B {{short_comment_rules}} C {{old_opener}}',
         header: 'HDR', percent: 20, sources,
     }).messages[0].content;
     const rule = 'One short sentence on what this entry changed in the story.';
-    assert.equal(system, `A HDR B ${rule} C {{memoria_opener}}`);
+    assert.equal(system, `A HDR B ${rule} C {{old_opener}}`);
 });
 
 test('a custom prompt replaces the template, with the same variables; unknown variables stay', () => {
