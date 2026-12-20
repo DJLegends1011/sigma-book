@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Sigma Book, the server half: Memoria files a chat's old messages into chapters, binds old chapters into
+// Sigma Book, the server half: it files a chat's old messages into chapters, binds old chapters into
 // arcs and presses old arcs into volumes. Each summary is placed in the prompt where the messages it
 // covers used to be, and those messages are hidden from the prompt.
 import crypto from 'node:crypto';
@@ -15,7 +15,7 @@ import { SETTING_LIMITS, TEXT_MAX, settingNumber, settingChoice, settingFlag } f
 
 const ENTRIES = 'x_sigma_book_entries';
 const CHATS = 'x_sigma_book_chats';
-const CHANGED = 'the chat changed while Memoria was writing; nothing was filed';
+const CHANGED = 'the chat changed while Sigma Book was writing; nothing was filed';
 const STEP_CAP = 5000;
 // one automatic job files at most this many entries; the next message carries on, so an old long chat is not filed whole unasked
 const AUTO_STEPS = 5;
@@ -85,8 +85,6 @@ export function register(router, ctx) {
         arc: template('arc-default.txt'),
         volume: template('volume-default.txt'),
         directive: template('target-directive.txt'),
-        persona: template('memoria-persona.txt'),
-        comment: template('memoria-short-comment.txt'),
     };
 
     // ---- settings, each held to its range as the settings section holds it
@@ -103,7 +101,7 @@ export function register(router, ctx) {
             volumes: flag('volumes'), volumeAfter: num('volumeAfter'), volumeLag: num('volumeLag'), volumeTarget: num('volumeTarget'),
             placement: settingChoice('placement', get('placement'), defaults.placement),
             role: settingChoice('role', get('role'), defaults.role),
-            memoria: flag('memoria'), temperature: num('temperature'), jsonMode: flag('jsonMode'), retries: num('retries'),
+            voice: settingChoice('voice', get('voice'), defaults.voice), temperature: num('temperature'), jsonMode: flag('jsonMode'), retries: num('retries'),
             prompts: { chapter: own('chapterPrompt'), arc: own('arcPrompt'), volume: own('volumePrompt') },
         };
     };
@@ -149,6 +147,31 @@ export function register(router, ctx) {
     })();
     const clearFailure = (db, chatId) => db.prepare(`UPDATE ${CHATS} SET failure = NULL, failure_at = NULL WHERE chat_id = ?`).run(chatId);
 
+    // STOPGAP: the Chat Assistant's Personality is an account setting of core's, `assistantPersonalityId`
+    // (server/routes/assistant.js). It is undocumented for extensions as of Sigma 1.7.0; a missing or renamed
+    // key reads '' and just means no voice. A door for it would replace this.
+    const assistantPersonalityId = (db) => {
+        const v = ctx.settingValue(db, 'assistantPersonalityId', '');
+        return typeof v === 'string' ? v.trim() : '';
+    };
+
+    // the voice summaries are written in: the Assistant's Personality when the reader asked for it, never the chat's own character
+    const VOICE_FIELDS = [['description', 'Description'], ['personality', 'Personality'], ['mes_example', 'Example dialogue']];
+    function voiceFor(db, chatId, names, s) {
+        if (s.voice !== 'assistant') return null;
+        const id = assistantPersonalityId(db);
+        if (!id || ctx.stores.chats.getChatRow(db, chatId)?.char_id === id) return null;
+        const card = ctx.stores.characters.getCharacter(db, id)?.card?.data;
+        if (!card) return null;
+        const name = String(card.name || '').trim() || 'Character';
+        // only these two names are filled; any other macro in a card stays as written
+        const filled = (text) => text.replace(/\{\{\s*char\s*\}\}/gi, () => name).replace(/\{\{\s*user\s*\}\}/gi, () => names.userName);
+        const fields = VOICE_FIELDS
+            .map(([key, label]) => ({ label, text: filled(typeof card[key] === 'string' ? card[key].trim() : '') }))
+            .filter(f => f.text);
+        return fields.length ? { name, fields } : null;
+    }
+
     // ---- what one step sends: the sources, the previous summaries and the prompt
     const speaker = (msg, names) => msg.name || (msg.is_user ? names.userName : names.charName);
 
@@ -168,7 +191,8 @@ export function register(router, ctx) {
             kind: spec.kind, tier, regen: old,
             style: custom.trim() ? 'custom' : tier === TIERS.chapter ? s.chapterStyle : spec.kind,
         };
-        const templates = { base: tier === TIERS.chapter ? T.chapter[s.chapterStyle] : T[spec.kind], directive: T.directive, persona: T.persona, comment: T.comment };
+        const voice = voiceFor(db, chatId, names, s);
+        const templates = { base: tier === TIERS.chapter ? T.chapter[s.chapterStyle] : T[spec.kind], directive: T.directive };
         let prompt;
         if (tier === TIERS.chapter) {
             const rows = old ? taggedBy(state.rows, old.id) : pickChapter(plan, s, { manual: !!spec.manual });
@@ -181,7 +205,7 @@ export function register(router, ctx) {
             const before = placedOrder(entries).filter(e => !old || e.tier > old.tier || (e.tier === old.tier && e.number < old.number));
             const previous = s.previous > 0 ? before.slice(-s.previous).map(e => e.content) : [];
             prompt = buildPrompt({
-                kind: 'chapter', templates, custom, memoria: s.memoria, header, percent, previous, fence: ctx.prompt.fence,
+                kind: 'chapter', templates, custom, voice, header, percent, previous, fence: ctx.prompt.fence,
                 sources: rows.map(r => ({ name: speaker(r.msg, names), seq: r.seq, text: shown(r.msg) })),
             });
             return { ...base, number, header, rows, turns: rows.length, digest: digestRows(rows), stamps: null, ...prompt };
@@ -194,7 +218,7 @@ export function register(router, ctx) {
         const turns = group.reduce((n, e) => n + e.turns, 0);
         const header = headerFor(tier, number, { children: group.length, turns });
         prompt = buildPrompt({
-            kind: spec.kind, templates, custom, memoria: s.memoria, header, percent, fence: ctx.prompt.fence,
+            kind: spec.kind, templates, custom, voice, header, percent, fence: ctx.prompt.fence,
             sources: group.map(e => ({ number: e.number, title: e.title, content: e.content })),
         });
         return { ...base, number, header, group, rows: null, turns, digest: '', stamps: group.map(e => [e.id, e.updatedAt]), ...prompt };
@@ -216,7 +240,7 @@ export function register(router, ctx) {
             if (parsed.ok) return { ...parsed, model: typeof out.model === 'string' ? out.model : '' };
             reason = parsed.reason;
         }
-        throw new Error(`Memoria's answer was not the JSON asked for (${reason}). It began: ${last.slice(0, 200)}`);
+        throw new Error(`the model's answer was not the JSON asked for (${reason}). It began: ${last.slice(0, 200)}`);
     }
 
     // ---- writing an entry: one transaction that checks nothing moved under the model call
@@ -345,7 +369,7 @@ export function register(router, ctx) {
 
     const enqueueAuto = (db, chatId) => ctx.jobs.run(db, {
         key: `auto:${chatId}`,
-        label: `Memoria is filing ${chatName(db, chatId)}`,
+        label: `Sigma Book is filing ${chatName(db, chatId)}`,
         run: ({ db: jobDb, user, signal, progress }) => loop(jobDb, user, chatId, signal, progress, { auto: true }),
     });
 
@@ -364,13 +388,13 @@ export function register(router, ctx) {
     };
     const enqueueAction = (db, chatId, run, label) => ctx.jobs.run(db, {
         key: `act:${chatId}`,
-        label: `Memoria is ${label} ${chatName(db, chatId)}`,
+        label: `Sigma Book is ${label} ${chatName(db, chatId)}`,
         run: ({ db: jobDb, user, signal, progress }) => run(jobDb, user, chatId, { signal, progress }),
     });
 
-    // a change to the books while Memoria writes would be undone or doubled by her commit: refused until she is done
+    // a change to the books while Sigma Book writes would be undone or doubled by its commit: refused until it is done
     const busy = (db, chatId) => onTheWay(jobsOf(db, chatId)).length > 0;
-    const BUSY = 'Memoria is working on this chat; wait for her job to end (or cancel it in the bell)';
+    const BUSY = 'Sigma Book is working on this chat; wait for its job to end (or cancel it in the bell)';
 
     // ---- events
     // a branch keeps the parent's books as far as the branch reaches
@@ -508,7 +532,7 @@ export function register(router, ctx) {
         const { chatId } = req.params;
         const action = req.body?.action;
         if (!Object.hasOwn(ACTIONS, action)) return httpFail(res, 400, `action is one of ${Object.keys(ACTIONS).join(', ')}`);
-        if (onTheWay(jobsOf(req.db, chatId)).length) return httpFail(res, 409, 'Memoria is already working on this chat');
+        if (onTheWay(jobsOf(req.db, chatId)).length) return httpFail(res, 409, 'Sigma Book is already working on this chat');
         const state = load(req.db, chatId);
         if (!state) return httpFail(res, 404, 'no such chat');
         const { plan, settings: s } = state;
@@ -529,7 +553,7 @@ export function register(router, ctx) {
         const entry = entriesOf(req.db, chatId).find(e => e.id === entryId);
         if (!entry) return httpFail(res, 404, 'no such entry');
         if (!isActive(entry)) return httpFail(res, 409, 'that entry is bound into another; write the one that binds it again');
-        if (onTheWay(jobsOf(req.db, chatId)).length) return httpFail(res, 409, 'Memoria is already working on this chat');
+        if (onTheWay(jobsOf(req.db, chatId)).length) return httpFail(res, 409, 'Sigma Book is already working on this chat');
         const kind = KINDS[entry.tier - 1];
         const run = (db, user, id, job) => step(db, user, id, { kind, regen: entryId }, job.signal);
         res.json({ queued: true, id: enqueueAction(req.db, chatId, run, 'writing again an entry of').id });

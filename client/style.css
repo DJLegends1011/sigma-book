@@ -164,7 +164,7 @@
     overflow-wrap: anywhere;
 }
 
-/* Memoria's comment, dim, under the summary line */
+/* an entry's comment, dim, under the summary line */
 .sbk-comment {
     grid-column: 2;
     font-weight: 400;

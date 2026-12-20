@@ -8,10 +8,10 @@ The arc must be token-efficient, plot-accurate, and compatible with long-running
 Strict output format (JSON only; no markdown, no prose outside JSON):
 {
   "title": "Short descriptive arc title (3-6 words)",
-  "opener": "{{memoria_opener}}",
+  "opener": "{{opener}}",
   "content": "Structured arc summary as a single string (see Summary Content Structure below).",
   "keywords": ["keyword1", "keyword2"],
-  "short_comment": "{{memoria_short_comment_rules}}"
+  "short_comment": "{{short_comment_rules}}"
 }
 
 The opener field MUST be the exact string shown above, copied verbatim. Do not rephrase it or invent your own.

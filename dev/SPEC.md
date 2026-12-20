@@ -1,3 +1,5 @@
+2026-12-20: Memoria was removed in favour of the optional Chat Assistant voice (the `voice` setting); the design below is the original.
+
 # Sigma Book: spec for 0.1.0 (Books)
 
 Renamed from "LumiBooks" on 2026-12-20 (id `sigma-book`) to keep clear of the original's name; the design below is unchanged.

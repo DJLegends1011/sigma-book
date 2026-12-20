@@ -30,7 +30,7 @@ const upstream = http.createServer(async (req, res) => {
     let content;
     if (mock.junk > 0) { mock.junk--; content = 'I could not do that, sorry.'; }
     else if (mock.answer) content = mock.answer(n);
-    else content = JSON.stringify({ title: `Part ${n}`, opener: 'ignored', content: `Memoria's account number ${n}.`, keywords: ['lantern', 'bridge'], short_comment: 'Such a lovely scene.' });
+    else content = JSON.stringify({ title: `Part ${n}`, opener: 'ignored', content: `The account number ${n}.`, keywords: ['lantern', 'bridge'], short_comment: 'Such a lovely scene.' });
     if (body.stream) {
         res.writeHead(200, { 'Content-Type': 'text/event-stream' });
         res.write(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
@@ -64,7 +64,7 @@ const set = async (values) => {
     for (const [k, v] of Object.entries(values)) patch[`ext:sigma-book:${k}`] = v;
     assert.equal((await me.api('/settings', 'PATCH', patch)).status, 200);
 };
-const DEFAULTS = { auto: true, lag: 40, window: 20, chapterTarget: 15, previous: 7, arcAfter: 6, arcLag: 7, arcTarget: 20, volumes: false, volumeAfter: 6, volumeLag: 2, volumeTarget: 25, placement: 'pre_history', role: 'assistant', memoria: true, retries: 2, chapterStyle: 'summary' };
+const DEFAULTS = { auto: true, lag: 40, window: 20, chapterTarget: 15, previous: 7, arcAfter: 6, arcLag: 7, arcTarget: 20, volumes: false, volumeAfter: 6, volumeLag: 2, volumeTarget: 25, placement: 'pre_history', role: 'assistant', voice: 'none', retries: 2, chapterStyle: 'summary' };
 
 let made = 0;
 async function newChat(count, { name = 'Wren' } = {}) {
@@ -121,7 +121,7 @@ test('a chat of 70 messages: one chapter is filed, tagged and hidden, and sits b
     assert.equal(e.active, true);
     assert.equal(e.comment, 'Such a lovely scene.');
     assert.deepEqual(e.keywords, ['lantern', 'bridge']);
-    assert.equal(e.content, `1st Summary Chapter Containing 20 Prior Turns\n\nMemoria's account number 1.`);
+    assert.equal(e.content, `1st Summary Chapter Containing 20 Prior Turns\n\nThe account number 1.`);
     assert.equal(e.model, 'loopback-1');
     assert.equal(e.firstSeq, 0);
     assert.equal(e.lastSeq, 19);
@@ -130,9 +130,9 @@ test('a chat of 70 messages: one chapter is filed, tagged and hidden, and sits b
     assert.equal(s.counts.chapterDue, false);
     assert.ok(s.placedTokens > 0);
 
-    // the model was asked once, with the scene fenced, the header named and the persona on top
+    // the model was asked once, with the scene fenced, the header named and no voice
     assert.equal(calls.length, 1);
-    assert.match(calls[0].system, /^You are Memoria/);
+    assert.match(calls[0].system, /^You are a talented summarist/);
     assert.match(calls[0].system, /"opener": "1st Summary Chapter Containing 20 Prior Turns"/);
     assert.match(calls[0].user, /<<SCENE TO SUMMARIZE \(target ~\d+ tokens\)>>/);
     assert.match(calls[0].user, /<<User #1>>\nLine 0 of the story\./);
@@ -268,7 +268,7 @@ test('a branch before the covered range has no books; one after it keeps them', 
     assert.equal((await state(chatId)).entries.length, 1);
 });
 
-test('a message edited while Memoria is writing: nothing is filed, and the failure is kept', async () => {
+test('a message edited while Sigma Book is writing: nothing is filed, and the failure is kept', async () => {
     const chatId = await newChat(69);
     let release;
     mock.hold = new Promise(r => { release = r; });
@@ -278,13 +278,13 @@ test('a message edited while Memoria is writing: nothing is filed, and the failu
     while (!calls.length && Date.now() < end) await new Promise(r => setTimeout(r, 30));
     assert.equal(calls.length, 1, 'the model was asked');
     assert.equal((await state(chatId)).working, 'running');
-    const patched = await me.api(`/chats/${chatId}/messages/3`, 'PATCH', { mes: 'Line 3, rewritten while she wrote.' });
+    const patched = await me.api(`/chats/${chatId}/messages/3`, 'PATCH', { mes: 'Line 3, rewritten while it wrote.' });
     assert.equal(patched.status, 200, JSON.stringify(patched.body));
     mock.hold = null;
     release();
     const s = await settle(chatId);
     assert.deepEqual(s.entries, []);
-    assert.match(s.failed?.message || '', /the chat changed while Memoria was writing; nothing was filed/);
+    assert.match(s.failed?.message || '', /the chat changed while Sigma Book was writing; nothing was filed/);
     const all = await msgs(chatId);
     assert.ok(all.slice(0, 20).every(m => m.raw.extra?.hidden === undefined), 'nothing was hidden');
     // a retry (manual) files the chapter and clears the failure
@@ -488,7 +488,7 @@ test('an old long chat is filed a few entries per message, never whole unasked; 
     try {
         const chatId = await newChat(31);
         calls.length = 0;
-        await append(chatId, 'A new line wakes her.');
+        await append(chatId, 'A new line wakes it.');
         let s = await settle(chatId);
         assert.equal(s.failed, null);
         assert.equal(s.entries.length, 5, 'one automatic job files five chapters');
@@ -502,7 +502,7 @@ test('an old long chat is filed a few entries per message, never whole unasked; 
         let release;
         mock.hold = new Promise(r => { release = r; });
         calls.length = 0;
-        await append(other, 'A new line wakes her.');
+        await append(other, 'A new line wakes it.');
         const end = Date.now() + 5000;
         while (!calls.length && Date.now() < end) await new Promise(r => setTimeout(r, 30));
         assert.equal(calls.length, 1);
@@ -514,7 +514,80 @@ test('an old long chat is filed a few entries per message, never whole unasked; 
     } finally { mock.hold = null; await set({ lag: 40, window: 20 }); }
 });
 
-test('while Memoria works, wipe, resync, delete and edit are refused', async () => {
+// ---- the voice: the character the reader picked as the Chat Assistant's Personality (core's account setting)
+const setPersonality = async (id) => assert.equal((await me.api('/settings', 'PATCH', { assistantPersonalityId: id })).status, 200);
+const voiceCard = { name: 'Captain Vale', description: 'A gruff sea captain who calls everyone lad.', personality: '', mes_example: '{{char}}: Aye, {{user}}, steady now.', first_mes: 'Ahoy.' };
+
+test('voice: none leaves the character text out even when a Personality is picked', async () => {
+    try {
+        await set({ ...DEFAULTS, auto: false, voice: 'none' });
+        const voice = await me.importCard(voiceCard);
+        await setPersonality(voice.id);
+        const chatId = await newChat(52);
+        const dry = await books(`/chats/${chatId}/dry-run?kind=chapter`);
+        assert.equal(dry.status, 200, JSON.stringify(dry.body));
+        const system = dry.body.messages[0].content;
+        assert.ok(!system.includes('gruff sea captain') && !system.includes('Captain Vale'), system);
+        assert.match(system, /^You are a talented summarist/);
+    } finally { await setPersonality(''); await set(DEFAULTS); }
+});
+
+test('voice: assistant puts the picked character fenced in the system message, in the preview and in the real call', async () => {
+    try {
+        await set({ ...DEFAULTS, auto: false, voice: 'assistant' });
+        const voice = await me.importCard(voiceCard);
+        await setPersonality(voice.id);
+        const chatId = await newChat(52);
+        const dry = await books(`/chats/${chatId}/dry-run?kind=chapter`);
+        assert.equal(dry.status, 200, JSON.stringify(dry.body));
+        const system = dry.body.messages[0].content;
+        assert.ok(system.startsWith('Write the summary in the voice of "Captain Vale"'), system.slice(0, 200));
+        assert.match(system, /~~~\nDescription:\nA gruff sea captain who calls everyone lad\./);
+        assert.match(system, /Example dialogue:\nCaptain Vale: Aye, User, steady now\./, 'only {{char}} and {{user}} are filled');
+        assert.ok(!system.includes('Personality:'), 'an empty field is dropped');
+        assert.ok(system.indexOf('Captain Vale') < system.indexOf('talented summarist'));
+        calls.length = 0;
+        assert.equal((await books(`/chats/${chatId}/run`, 'POST', { action: 'chapter' })).status, 200);
+        const filed = await settle(chatId);
+        assert.equal(filed.failed, null);
+        assert.equal(calls.length, 1);
+        assert.match(calls[0].system, /~~~\nDescription:\nA gruff sea captain/);
+        assert.ok(!calls[0].user.includes('gruff sea captain'), 'the card text is in the system message only');
+        assert.equal(filed.entries[0].comment, 'Such a lovely scene.');
+    } finally { await setPersonality(''); await set(DEFAULTS); }
+});
+
+test('voice: assistant adds none when the Personality is the chat\'s own character', async () => {
+    try {
+        await set({ ...DEFAULTS, auto: false, voice: 'assistant' });
+        const { id } = await me.importCard({ name: 'Own', description: 'Own character description.', first_mes: 'Hi.' });
+        const c = await me.api(`/characters/${id}/chats`, 'POST', { name: 'Own chat' });
+        const messages = Array.from({ length: 52 }, (_, i) => ({ name: i % 2 ? 'Own' : 'User', is_user: i % 2 === 0, is_system: false, mes: `Line ${i}.`, send_date: 1700000000000 + i * 1000 }));
+        assert.equal((await me.api(`/chats/${c.body.id}/messages`, 'PUT', { messages })).status, 200);
+        await setPersonality(id);
+        const dry = await books(`/chats/${c.body.id}/dry-run?kind=chapter`);
+        assert.equal(dry.status, 200, JSON.stringify(dry.body));
+        assert.match(dry.body.messages[0].content, /^You are a talented summarist/);
+        assert.ok(!dry.body.messages[0].content.includes('Own character description'));
+    } finally { await setPersonality(''); await set(DEFAULTS); }
+});
+
+test('voice: assistant adds none when no Personality is chosen, or the one chosen is gone', async () => {
+    try {
+        await set({ ...DEFAULTS, auto: false, voice: 'assistant' });
+        const chatId = await newChat(52);
+        await setPersonality('');
+        let dry = await books(`/chats/${chatId}/dry-run?kind=chapter`);
+        assert.equal(dry.status, 200);
+        assert.match(dry.body.messages[0].content, /^You are a talented summarist/);
+        await setPersonality('no-such-character');
+        dry = await books(`/chats/${chatId}/dry-run?kind=chapter`);
+        assert.equal(dry.status, 200);
+        assert.match(dry.body.messages[0].content, /^You are a talented summarist/);
+    } finally { await setPersonality(''); await set(DEFAULTS); }
+});
+
+test('while Sigma Book works, wipe, resync, delete and edit are refused', async () => {
     const chatId = await newChat(69);
     await append(chatId, 'The seventieth line.');
     const first = await settle(chatId);
@@ -530,7 +603,7 @@ test('while Memoria works, wipe, resync, delete and edit are refused', async () 
         for (const [p, m, b] of [['/wipe', 'POST'], ['/resync', 'POST'], [`/entries/${entryId}`, 'DELETE'], [`/entries/${entryId}`, 'PUT', { title: 'Mine' }]]) {
             const r = await books(`/chats/${chatId}${p}`, m, b);
             assert.equal(r.status, 409, `${m} ${p}`);
-            assert.match(r.body.error, /Memoria is working/);
+            assert.match(r.body.error, /Sigma Book is working/);
         }
     } finally { mock.hold = null; release(); }
     const s = await settle(chatId);

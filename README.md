@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Sigma Book
 
-A Project Σ extension. Memoria the librarian files the old messages of a chat into **chapters** (a summary of a
+A Project Σ extension. Sigma Book files the old messages of a chat into **chapters** (a summary of a
 window of messages), binds old chapters into **arcs** and, if you switch volumes on, presses old arcs into
 **volumes**. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden
 from the prompt, so the story keeps its order and a long chat fits. A port of AMousePad's
@@ -9,13 +9,13 @@ from the prompt, so the story keeps its order and a long chat fits. A port of AM
 
 ## Use it
 
-1. Switch Sigma Book on in Settings > Extensions and pick a connection for Memoria (or leave it empty: she uses the
+1. Switch Sigma Book on in Settings > Extensions and pick a connection for it (or leave it empty: it uses the
    chat's own).
-2. Chat. Once the chat holds more than the **lag** (40) plus a **window** (20) of messages the prompt reads, Memoria
-   files the oldest 20 as chapter 1. She works in the background with no tab open; the bell shows her job.
+2. Chat. Once the chat holds more than the **lag** (40) plus a **window** (20) of messages the prompt reads, Sigma Book
+   files the oldest 20 as chapter 1. It works in the background with no tab open; the bell shows its job.
 3. Open the **Sigma Book** window in a chat (the book icon). It shows how much is filed, what is ready, every
    chapter, arc and volume (open one to read, edit, write it again or delete it), and a **Preview prompt** that
-   shows the exact messages she would be sent without calling a model.
+   shows the exact messages a filing would send without calling a model.
 
 Numbers: the newest `lag` messages are never filed; a chapter takes `window` messages; `arcAfter` chapters make an
 arc (the newest `arcLag` chapters are never bound); with volumes on, `volumeAfter` arcs make a volume. Token counts
@@ -43,13 +43,25 @@ catches up a few entries per message; **File all** files everything that is due 
 - Summaries live in this extension's own table and are placed by a prompt block right before the chat history, not
   as world-book entries. Because the covered messages are always the oldest and hidden, that is where they were.
 - Token windows and lags, the tiers above volume (series … universe), accept/discard previews, regex passes over
-  summaries, "release to lorebook", import/export, profiles, lessons and the Memoria picture are not here.
+  summaries, "release to lorebook", import/export, profiles, lessons and the original's mascot picture are not here.
 - Tokens are estimated (`ceil(characters / 4)`).
-- Memoria's persona and her one-line comment are kept, and can be switched off.
+- The original's librarian persona is not carried over. Summaries are plain unless you pick a **Voice** (below); each entry keeps a one-line comment, shown in the window and never placed in the prompt.
+
+## Voice
+
+Settings > Sigma Book > Writing > **Voice**. **None** (the default) writes summaries plainly. **Same as Chat
+Assistant** writes them in the voice of the character you picked as the Chat Assistant's Personality (pick it in the
+Assistant; none picked means plain). The card's description, personality and example dialogue are put in the
+summary prompt as quoted text about how that character sounds, so it **costs that card's size in tokens on every
+filing**. The summary rules and the JSON shape still win over the voice, and a chat whose own character is the
+Personality gets no voice. The Preview prompt shows the voice block when it applies.
+
+Your own prompts can use `{{opener}}` and `{{short_comment_rules}}` (the older `{{memoria_opener}}` and
+`{{memoria_short_comment_rules}}` still work).
 
 ## Before you switch it off
 
-The messages Memoria filed stay hidden when Sigma Book is switched off or removed, but the books stop reaching the
+The messages Sigma Book filed stay hidden when Sigma Book is switched off or removed, but the books stop reaching the
 prompt, so the model loses that part of the story. First open the Sigma Book window in each filed chat and use
 **Maintenance > Wipe books**: it shows every filed message again and deletes the books.
 
@@ -66,7 +78,7 @@ chats Sigma Book files, or both summarize the same messages.
 The Codex (agent-kept character, world and timeline records; needs a lorebook candidates door and a JSON-mode agent,
 since `ctx.llm` has no tool calling), tiers above volume, token-unit lags and windows, accept/discard previews, regex
 script passes, "release to lorebook", summary import/export, root/rebase across chats, profiles, lessons and the
-Memoria picture, live stream watching.
+mascot picture, live stream watching.
 
 ## Development
 
@@ -82,5 +94,5 @@ AGPL-3.0-only, see [LICENSE](LICENSE). Parts adapted from Project Σ's bundled M
 
 ## Credits
 
-LumiBooks by AMousePad, <https://github.com/AMousePad/LumiBooks>, AGPL-3.0-only. The prompts and Memoria's persona
+LumiBooks by AMousePad, <https://github.com/AMousePad/LumiBooks>, AGPL-3.0-only. The prompts
 come from it. This extension is not affiliated with LumiBooks or its author.

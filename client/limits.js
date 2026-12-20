@@ -25,6 +25,7 @@ export const SETTING_CHOICES = Object.freeze({
     chapterStyle: Object.freeze(['summary', 'synopsis', 'summarize', 'minimal']),
     placement: Object.freeze(['pre_history', 'none']),
     role: Object.freeze(['system', 'user', 'assistant']),
+    voice: Object.freeze(['none', 'assistant']),
 });
 
 /** The longest an edited entry, a title or an own prompt may be. */

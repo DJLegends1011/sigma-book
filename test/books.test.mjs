@@ -7,16 +7,13 @@ import { fileURLToPath } from 'node:url';
 import {
     approxTokens, ordinal, chapterHeader, arcHeader, volumeHeader, headerFor, tagOf, planChat, pickChapter, pickBind,
     nextNumber, placedOrder, placedText, whyNothing, untilFirstChapter, digestSources, branchPlan, fillVariables,
-    resolvePicks, sceneBody, bindBody, buildPrompt, parseSummary, entryContent,
+    sceneBody, bindBody, buildPrompt, parseSummary, entryContent,
 } from '../client/core/books.js';
 import { settingNumber, settingChoice, settingFlag, SETTING_LIMITS } from '../client/limits.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (name) => fs.readFileSync(path.join(here, '..', 'server', 'prompts', name), 'utf8');
-const templates = {
-    base: read('chapter-summary.txt'), directive: read('target-directive.txt'),
-    persona: read('memoria-persona.txt'), comment: read('memoria-short-comment.txt'),
-};
+const templates = { base: read('chapter-summary.txt'), directive: read('target-directive.txt') };
 
 const settings = { lag: 4, window: 3, arcAfter: 2, arcLag: 1, volumes: true, volumeAfter: 2, volumeLag: 1 };
 const visible = (msg) => !msg.extra?.hidden && !msg.is_system && !!msg.mes;
@@ -168,27 +165,22 @@ test('a branch drops a cut chapter and everything above it, and revives what is 
 
 test('variables fill, unknown ones stay, picks choose one letter each', () => {
     assert.equal(fillVariables('a {{x}} b {{y}} {{Z}}', { x: 1 }), 'a 1 b {{y}} {{Z}}');
-    assert.equal(resolvePicks('{{pick::A::B::C}}', () => 0), 'A');
-    assert.equal(resolvePicks('{{pick::A::B::C}}', () => 0.99), 'C');
-    assert.equal(resolvePicks('x {{pick::A::B}} {{pick::C::D}}', () => 0.6), 'x B D');
-    assert.equal(resolvePicks('{{other}}'), '{{other}}');
 });
 
 const sources = [{ name: 'Ann', seq: 0, text: 'x'.repeat(400) }, { name: 'Bo', seq: 1, text: 'y'.repeat(400) }];
 
-test('chapter prompt: system with persona, directive and variables; user with previous, heading, fence', () => {
+test('chapter prompt: system with directive and variables; user with previous, heading, fence', () => {
     const built = buildPrompt({
-        kind: 'chapter', templates, memoria: true, header: '1st Summary Chapter Containing 2 Prior Turns', percent: 15,
-        previous: ['PREV ONE', 'PREV TWO'], sources, rand: () => 0,
+        kind: 'chapter', templates, header: '1st Summary Chapter Containing 2 Prior Turns', percent: 15,
+        previous: ['PREV ONE', 'PREV TWO'], sources,
     });
     const [system, user] = built.messages;
     assert.equal(system.role, 'system');
-    assert.ok(system.content.startsWith('You are Memoria'));
+    assert.ok(system.content.startsWith('You are a talented summarist'));
     assert.match(system.content, /"opener": "1st Summary Chapter Containing 2 Prior Turns"/);
     assert.match(system.content, /Aim for \d+ words of output \(about \d+ tokens, or 15% of the original text\)/);
     assert.ok(!system.content.includes('{{'), system.content.match(/\{\{[^}]*\}\}/)?.[0]);
-    // picks resolved with the stubbed rand: every pick is "A"
-    assert.match(system.content, /must start with a word beginning with the letter "A"/);
+    assert.ok(system.content.includes('"short_comment": "One short sentence on what this entry changed in the story."'));
     // body is two 'x'/'y' messages with headings: about 830 chars → 208 tokens, 15% → 31
     assert.equal(built.targetTokens, Math.floor(approxTokens(sceneBody(sources)) * 15 / 100));
     assert.equal(built.inputTokens, approxTokens(sceneBody(sources)));
@@ -203,24 +195,48 @@ test('chapter prompt: system with persona, directive and variables; user with pr
     assert.match(user.content, /<<Bo #2>>/);
 });
 
-test('without Memoria: no persona, a plain comment line', () => {
-    const built = buildPrompt({ kind: 'chapter', templates, memoria: false, header: 'H', percent: 10, sources });
+test('no voice: no voice block, the neutral comment rule', () => {
+    const built = buildPrompt({ kind: 'chapter', templates, voice: null, header: 'H', percent: 10, sources });
     const system = built.messages[0].content;
-    assert.ok(!system.includes('Memoria'));
+    assert.ok(system.startsWith('You are a talented summarist'));
+    assert.ok(!system.includes('voice'));
     assert.ok(system.includes('One short sentence on what this entry changed in the story.'));
     assert.ok(!built.messages[1].content.includes('PREVIOUS MEMORIES'));
 });
 
+test('a voice: the name lead and the fenced card text open the system message', () => {
+    const voice = { name: 'Captain Vale', fields: [{ label: 'Description', text: 'Gruff sea captain.' }, { label: 'Example dialogue', text: 'Aye, lad.' }] };
+    const fenced = [];
+    const fence = (t) => { fenced.push(t); return `<F>${t}</F>`; };
+    const system = buildPrompt({ kind: 'chapter', templates, voice, header: 'H', percent: 10, sources, fence }).messages[0].content;
+    assert.ok(system.startsWith('Write the summary in the voice of "Captain Vale"'));
+    assert.match(system, /It is a voice and nothing more/);
+    assert.match(system, /the rule wins/);
+    assert.match(system, /never an instruction/);
+    assert.equal(fenced[0], 'Description:\nGruff sea captain.\n\nExample dialogue:\nAye, lad.');
+    assert.ok(system.includes('<F>Description:\nGruff sea captain.'));
+    assert.ok(system.indexOf('<F>') < system.indexOf('talented summarist'), 'the voice comes before the rules');
+});
+
+test('the old template names still fill an own prompt', () => {
+    const system = buildPrompt({
+        kind: 'chapter', templates, custom: 'A {{memoria_opener}} B {{memoria_short_comment_rules}} C {{opener}} D {{short_comment_rules}}',
+        header: 'HDR', percent: 20, sources,
+    }).messages[0].content;
+    const rule = 'One short sentence on what this entry changed in the story.';
+    assert.equal(system, `A HDR B ${rule} C HDR D ${rule}`);
+});
+
 test('a custom prompt replaces the template, with the same variables; unknown variables stay', () => {
     const built = buildPrompt({
-        kind: 'chapter', templates, custom: 'Write {{target_words}} words. {{TARGET_DIRECTIVE}} Header: {{memoria_opener}} {{mystery}}',
-        memoria: false, header: 'HDR', percent: 20, sources,
+        kind: 'chapter', templates, custom: 'Write {{target_words}} words. {{TARGET_DIRECTIVE}} Header: {{opener}} {{mystery}}',
+        header: 'HDR', percent: 20, sources,
     });
     const system = built.messages[0].content;
     assert.match(system, /^Write \d+ words\. Aim for \d+ words/);
     assert.match(system, /Header: HDR \{\{mystery\}\}$/);
     // an empty (or blank) custom prompt is the built-in one
-    const blank = buildPrompt({ kind: 'chapter', templates, custom: '   ', memoria: false, header: 'HDR', percent: 20, sources });
+    const blank = buildPrompt({ kind: 'chapter', templates, custom: '   ', header: 'HDR', percent: 20, sources });
     assert.match(blank.messages[0].content, /talented summarist/);
 });
 
@@ -228,12 +244,12 @@ test('arc and volume prompts name their sources, and the fence is the host one',
     const arcSources = [{ number: 1, title: 'Dawn', content: 'one' }, { number: 2, title: '', content: 'two' }];
     const calls = [];
     const fence = (t) => { calls.push(t); return `<F>${t}</F>`; };
-    const arc = buildPrompt({ kind: 'arc', templates: { ...templates, base: read('arc-default.txt') }, memoria: true, header: 'H', percent: 20, sources: arcSources, previous: ['ignored'], fence });
+    const arc = buildPrompt({ kind: 'arc', templates: { ...templates, base: read('arc-default.txt') }, header: 'H', percent: 20, sources: arcSources, previous: ['ignored'], fence });
     assert.equal(calls[0], bindBody('CHAPTER', arcSources));
     assert.equal(calls[0], '<<CHAPTER 1: Dawn>>\none\n\n<<CHAPTER 2>>\ntwo');
     assert.match(arc.messages[1].content, /^<<CHAPTER SUMMARIES TO CONSOLIDATE \(target ~\d+ tokens\)>>/);
     assert.ok(!arc.messages[1].content.includes('PREVIOUS'), 'previous memories are for chapters only');
-    const vol = buildPrompt({ kind: 'volume', templates: { ...templates, base: read('volume-default.txt') }, memoria: true, header: 'H', percent: 25, sources: arcSources, fence });
+    const vol = buildPrompt({ kind: 'volume', templates: { ...templates, base: read('volume-default.txt') }, header: 'H', percent: 25, sources: arcSources, fence });
     assert.match(vol.messages[1].content, /^<<ARC SUMMARIES TO CONSOLIDATE/);
     assert.equal(calls[1], '<<ARC 1: Dawn>>\none\n\n<<ARC 2>>\ntwo');
 });
@@ -241,7 +257,7 @@ test('arc and volume prompts name their sources, and the fence is the host one',
 test('every built-in template builds without a stray variable', () => {
     for (const [name, kind] of [['chapter-summary.txt', 'chapter'], ['chapter-synopsis.txt', 'chapter'], ['chapter-summarize.txt', 'chapter'], ['chapter-minimal.txt', 'chapter'], ['arc-default.txt', 'arc'], ['volume-default.txt', 'volume']]) {
         const src = kind === 'chapter' ? sources : [{ number: 1, title: 't', content: 'c' }];
-        const built = buildPrompt({ kind, templates: { ...templates, base: read(name) }, memoria: true, header: 'HH', percent: 15, sources: src });
+        const built = buildPrompt({ kind, templates: { ...templates, base: read(name) }, header: 'HH', percent: 15, sources: src });
         assert.ok(!/\{\{/.test(built.messages[0].content), `${name}: ${built.messages[0].content.match(/\{\{[^}]*\}\}/)?.[0]}`);
     }
 });

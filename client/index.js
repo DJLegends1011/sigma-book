@@ -67,14 +67,14 @@ export default {
                     <button type="button" class="cl-cwin-btn-text" data-sbk="all"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> File all</button>
                     <button type="button" class="cl-cwin-btn-text" data-sbk="arc"><i class="fa-solid fa-link" aria-hidden="true"></i> Bind arc</button>
                     <button type="button" class="cl-cwin-btn-text cl-hidden" data-sbk="volume"><i class="fa-solid fa-compress" aria-hidden="true"></i> Press volume</button>
-                    <button type="button" class="cl-cwin-btn-text" data-sbk="preview" title="Show the exact prompt Memoria would be sent, without calling a model"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview prompt</button>
+                    <button type="button" class="cl-cwin-btn-text" data-sbk="preview" title="Show the exact prompt a filing would send, without calling a model"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview prompt</button>
                 </div>
                 <div class="sbk-autorow">
                     <label class="sbk-auto">
                         <input type="checkbox" class="cl-switch-input" data-sbk-auto><span class="cl-switch" aria-hidden="true"></span>
                         <span>File automatically in this chat</span>
                     </label>
-                    <span class="cl-cwin-dim sbk-auto-off cl-hidden" data-sbk-auto-off>Automatic filing is off in Settings, so Memoria files only when you press a verb.</span>
+                    <span class="cl-cwin-dim sbk-auto-off cl-hidden" data-sbk-auto-off>Automatic filing is off in Settings, so Sigma Book files only when you press a verb.</span>
                 </div>
                 <div class="sbk-shelf" data-sbk-shelf></div>
                 <details class="cl-cwin-fold sbk-maint" data-sbk-maint>
@@ -169,7 +169,7 @@ export default {
 
             function paintNotes(s, working) {
                 const notes = [];
-                if (s.failed && !working) notes.push({ kind: 'error', text: `Memoria could not finish: ${s.failed.message}`, verb: 'retry', label: 'Retry' });
+                if (s.failed && !working) notes.push({ kind: 'error', text: `Sigma Book could not finish: ${s.failed.message}`, verb: 'retry', label: 'Retry' });
                 if (s.strays || s.orphans) {
                     const bits = [];
                     if (s.strays) bits.push(`${plural(s.strays, 'filed message')} ${s.strays === 1 ? 'shows' : 'show'} again`);
@@ -205,7 +205,7 @@ export default {
                 };
                 for (const name of ['chapter', 'all', 'arc', 'volume']) {
                     const b = verb(name);
-                    const reason = working ? 'Memoria is already working on this chat.' : reasons[name];
+                    const reason = working ? 'Sigma Book is already working on this chat.' : reasons[name];
                     b.disabled = busy || !!reason;
                     b.title = reason || tips[name];
                 }
@@ -290,7 +290,7 @@ export default {
                 const verbs = readOnly ? '' : `
                     <div class="sbk-entry-verbs">
                         <button type="button" class="cl-cwin-btn-text" data-sbk-entry="edit" title="Edit the title and text of ${esc(name)}" aria-label="Edit ${esc(name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit</button>
-                        <button type="button" class="cl-cwin-btn-text" data-sbk-entry="regen" title="Have Memoria write ${esc(name)} again from its sources" aria-label="Regenerate ${esc(name)}"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Regenerate</button>
+                        <button type="button" class="cl-cwin-btn-text" data-sbk-entry="regen" title="Write ${esc(name)} again from its sources" aria-label="Regenerate ${esc(name)}"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Regenerate</button>
                         <button type="button" class="cl-cwin-btn-text is-danger" data-sbk-entry="delete" title="Delete ${esc(name)}: ${e.tier === TIERS.chapter ? 'its messages show again' : 'its sources are free again'}" aria-label="Delete ${esc(name)}"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>
                     </div>`;
                 body.innerHTML = `<div class="sbk-content">${esc(e.content)}</div>${kw}${e.sourcesChanged ? '<div class="cl-cwin-dim sbk-changed">Written from messages that have since changed.</div>' : ''}${verbs}`;
@@ -375,7 +375,7 @@ export default {
                     const c = s.counts;
                     const left = Math.max(0, c.lag + c.window - c.visible);
                     const when = left ? `The first chapter comes after ${plural(left, 'more message')}.` : 'The first chapter is due now.';
-                    empty.el.querySelector('p').textContent = `Memoria files old messages into chapters, binds old chapters into arcs and presses old arcs into volumes. Each summary stands in the prompt where its messages were, and those messages are hidden from it. ${when}`;
+                    empty.el.querySelector('p').textContent = `Sigma Book files old messages into chapters, binds old chapters into arcs and presses old arcs into volumes. Each summary stands in the prompt where its messages were, and those messages are hidden from it. ${when}`;
                     place(empty.el);
                 }
             }
@@ -418,7 +418,7 @@ export default {
                 rebuild: () => run(async (id) => {
                     const ok = await CoreAPI.showConfirm({
                         title: 'Rebuild the books?',
-                        message: 'Every entry is deleted and its messages show again, then Memoria files the chat from its first message, a model call for every chapter. Your edits to entries are lost.',
+                        message: 'Every entry is deleted and its messages show again, then Sigma Book files the chat from its first message, a model call for every chapter. Your edits to entries are lost.',
                         confirmLabel: 'Rebuild',
                         icon: 'fa-solid fa-hammer',
                     });
@@ -526,7 +526,7 @@ export default {
                 let html;
                 try {
                     const got = await call(`/chats/${encodeURIComponent(chatId)}/dry-run?kind=${kind}`);
-                    html = `<p class="cl-cwin-dim">This is what Memoria would be sent for the next ${esc(kind)}; no model was called. About ${fmt(got.targetTokens)} tokens are asked for.</p>${got.messages.map(m => `
+                    html = `<p class="cl-cwin-dim">This is what a filing would send for the next ${esc(kind)}; no model was called. About ${fmt(got.targetTokens)} tokens are asked for.</p>${got.messages.map(m => `
                         <details class="cl-cwin-fold" open>
                             <summary class="cl-cwin-fold-summary"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span>${esc(m.role)}</span></summary>
                             <div class="cl-cwin-fold-body"><pre class="sbk-prompt">${esc(m.content)}</pre></div>
@@ -577,26 +577,26 @@ export default {
                 </div>`;
             el.innerHTML = `
                 <div class="settings-group-title sbk-group">Writing</div>
-                <span class="settings-hint sbk-group-hint">Memoria's model calls, for every chat.</span>
+                <span class="settings-hint sbk-group-hint">Sigma Book's model calls, for every chat.</span>
                 <div class="settings-row">
                     <label>Connection</label>
                     <select class="cl-select-fluid" data-sbk-profile><option value="">The one the chat uses</option></select>
                     <span class="settings-hint cl-hidden" data-sbk-profile-gone>The connection picked here was deleted, so the one the chat uses runs instead.</span>
                 </div>
-                ${flag('auto', 'File automatically after messages', 'Off: Memoria files only when you press a verb in a chat\'s Sigma Book window. Each chat has its own switch there too.')}
+                ${flag('auto', 'File automatically after messages', 'Off: Sigma Book files only when you press a verb in a chat\'s Sigma Book window. Each chat has its own switch there too.')}
                 ${num('temperature', 'Temperature', '', 0.1)}
                 ${flag('jsonMode', 'Ask the connection for JSON', 'Some hosts refuse this; leave it off unless answers keep coming back as prose.')}
                 ${num('retries', 'Retries', 'When an answer is not the JSON asked for')}
-                ${flag('memoria', 'Memoria', 'Her persona line and her one-line comment on each entry. The comment is shown in the window and never placed in the prompt.')}
+                ${choice('voice', 'Voice', [['none', 'None'], ['assistant', 'Same as Chat Assistant']], 'None: summaries are written plainly. Same as Chat Assistant: written in the voice of the character chosen as the Chat Assistant\'s Personality (none chosen means plain). It costs that card\'s size in tokens on every filing.')}
                 <div class="settings-group-title sbk-group">Chapters</div>
                 <span class="settings-hint sbk-group-hint">Oldest messages first. The newest ones are never filed, so the prompt still holds them.</span>
                 ${num('lag', 'Newest messages never filed', 'Messages the prompt reads, counted from the newest')}
                 ${num('window', 'Messages per chapter', '')}
                 ${choice('chapterStyle', 'Chapter style', [['summary', 'Summary'], ['synopsis', 'Synopsis'], ['summarize', 'Structured'], ['minimal', 'Minimal']], 'Summary: story beats in prose. Synopsis: a long structured log. Structured: headed bullets. Minimal: only what changes the story.')}
                 ${num('chapterTarget', 'Length, % of the source', 'About; tokens are counted at four characters each')}
-                ${num('previous', 'Earlier summaries shown as context', 'How many, when Memoria files a chapter; 0 shows none')}
+                ${num('previous', 'Earlier summaries shown as context', 'How many, when Sigma Book files a chapter; 0 shows none')}
                 <div class="settings-group-title sbk-group">Arcs</div>
-                <span class="settings-hint sbk-group-hint">Memoria binds old chapters into an arc, oldest first.</span>
+                <span class="settings-hint sbk-group-hint">Sigma Book binds old chapters into an arc, oldest first.</span>
                 ${num('arcAfter', 'Chapters per arc', '')}
                 ${num('arcLag', 'Newest chapters never bound', '')}
                 ${num('arcTarget', 'Length, % of the chapters', '')}
@@ -611,7 +611,7 @@ export default {
                 ${choice('placement', 'Where it goes in the prompt', [['pre_history', 'Before the conversation'], ['none', 'Only where a preset writes {{sigma_book}}']], '')}
                 ${choice('role', 'Role of the placed text', [['assistant', 'Assistant'], ['system', 'System'], ['user', 'User']], 'Assistant reads as part of the story; System reads as an instruction.')}
                 <div class="settings-group-title sbk-group">Prompts</div>
-                <span class="settings-hint sbk-group-hint">Your own prompt replaces the built-in one for that kind of entry. It must ask for the same JSON (title, content, keywords, short_comment); {{TARGET_DIRECTIVE}}, {{target_words}}, {{target_tokens}}, {{target_percent}}, {{memoria_opener}} and {{memoria_short_comment_rules}} are filled in.</span>
+                <span class="settings-hint sbk-group-hint">Your own prompt replaces the built-in one for that kind of entry. It must ask for the same JSON (title, content, keywords, short_comment); {{TARGET_DIRECTIVE}}, {{target_words}}, {{target_tokens}}, {{target_percent}}, {{opener}} and {{short_comment_rules}} are filled in.</span>
                 ${prompt('chapterPrompt', 'Chapter prompt')}
                 ${prompt('arcPrompt', 'Arc prompt')}
                 ${prompt('volumePrompt', 'Volume prompt')}`;

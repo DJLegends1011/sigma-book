@@ -3,7 +3,7 @@
 
 ## LumiBooks (AGPL-3.0-only)
 
-The built-in prompts in `server/prompts/` (including Memoria's persona and her short comment), the entry headers,
+The built-in prompts in `server/prompts/`, the entry headers,
 the shape of chapters, arcs and volumes and the planning rules come from LumiBooks by AMousePad,
 https://github.com/AMousePad/LumiBooks, licensed AGPL-3.0-only. This extension is licensed AGPL-3.0-only as well
 (see `LICENSE`). It is not affiliated with LumiBooks or its author.
