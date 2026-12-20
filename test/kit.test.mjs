@@ -419,6 +419,19 @@ test('rebuild wipes and files again', async () => {
     assert.equal(calls.length, 1);
 });
 
+test('a filed message edited afterwards marks its chapter as written from changed sources', async () => {
+    const chatId = await newChat(69);
+    await append(chatId, 'The seventieth line.');
+    const s = await settle(chatId);
+    assert.equal(s.entries[0].sourcesChanged, false);
+    assert.equal((await me.api(`/chats/${chatId}/messages/4`, 'PATCH', { mes: 'Line 4, changed later.' })).status, 200);
+    const now = await state(chatId);
+    assert.equal(now.entries[0].sourcesChanged, true);
+    // the entry stays placed: a change is shown, never silently re-filed
+    assert.equal(now.entries.length, 1);
+    assert.equal(now.entries[0].active, true);
+});
+
 // the page half, run in node against the real host: the window and the settings draw
 test('the page half loads; the window draws the filed books and the settings section draws', async () => {
     const chatId = await newChat(69);

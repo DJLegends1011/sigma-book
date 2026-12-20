@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Third-party notices
 
 ## LumiBooks (AGPL-3.0-only)

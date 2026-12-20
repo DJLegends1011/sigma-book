@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # LumiBooks
 
 A Project Σ extension. Memoria the librarian files the old messages of a chat into **chapters** (a summary of a
@@ -28,7 +29,7 @@ are about a quarter of the characters, because no tokenizer reaches an extension
 - **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries.
 - **Writes:** its two tables (`x_lumibooks_entries`, `x_lumibooks_chats`, both declared for LAN Sync), and
   `extra.lumibooks` and `extra.hidden` on every message it has filed. Deleting an entry, wiping the books or
-  switching to Resync clears both again.
+  Resync visibility clears them again where they no longer belong.
 - **Sends:** the covered messages (and the earlier summaries, as context) to the connection you pick, as the user
   message of a filing call, fenced as quoted text. Nothing leaves Sigma otherwise.
 
