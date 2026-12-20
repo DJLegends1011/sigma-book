@@ -1,7 +1,7 @@
 {
     "id": "sigma-book",
     "name": "Sigma Book",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "author": "DJLegends",
     "description": "Sigma Book files old chat messages into chapters, binds old chapters into arcs and presses old arcs into volumes. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden from the prompt, so the story keeps its order and a long chat fits. Based on AMousePad's LumiBooks for Lumiverse; not affiliated.",
     "requires": { "api": "2.14" },
