@@ -1,0 +1,71 @@
+# LumiBooks
+
+A Project Σ extension. Memoria the librarian files the old messages of a chat into **chapters** (a summary of a
+window of messages), binds old chapters into **arcs** and, if you switch volumes on, presses old arcs into
+**volumes**. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden
+from the prompt, so the story keeps its order and a long chat fits. A port of AMousePad's
+[LumiBooks](https://github.com/AMousePad/LumiBooks) for Lumiverse (2.0.1), the Books part of it.
+
+## Use it
+
+1. Switch LumiBooks on in Settings > Extensions and pick a connection for Memoria (or leave it empty: she uses the
+   chat's own).
+2. Chat. Once the chat holds more than the **lag** (40) plus a **window** (20) of messages the prompt reads, Memoria
+   files the oldest 20 as chapter 1. She works in the background with no tab open; the bell shows her job.
+3. Open the **LumiBooks** window in a chat (the book icon). It shows how much is filed, what is ready, every
+   chapter, arc and volume (open one to read, edit, write it again or delete it), and a **Preview prompt** that
+   shows the exact messages she would be sent without calling a model.
+
+Numbers: the newest `lag` messages are never filed; a chapter takes `window` messages; `arcAfter` chapters make an
+arc (the newest `arcLag` chapters are never bound); with volumes on, `volumeAfter` arcs make a volume. Token counts
+are about a quarter of the characters, because no tokenizer reaches an extension, so the window says "about".
+
+`{{lumibooks}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
+{{lumibooks}}" to stop the automatic block).
+
+## What it reads, writes and sends
+
+- **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries.
+- **Writes:** its two tables (`x_lumibooks_entries`, `x_lumibooks_chats`, both declared for LAN Sync), and
+  `extra.lumibooks` and `extra.hidden` on every message it has filed. Deleting an entry, wiping the books or
+  switching to Resync clears both again.
+- **Sends:** the covered messages (and the earlier summaries, as context) to the connection you pick, as the user
+  message of a filing call, fenced as quoted text. Nothing leaves Sigma otherwise.
+
+## Differences from LumiBooks
+
+- Summaries live in this extension's own table and are placed by a prompt block right before the chat history, not
+  as world-book entries. Because the covered messages are always the oldest and hidden, that is where they were.
+- Token windows and lags, the tiers above volume (series … universe), accept/discard previews, regex passes over
+  summaries, "release to lorebook", import/export, profiles, lessons and the Memoria picture are not here.
+- Tokens are estimated (`ceil(characters / 4)`).
+- Memoria's persona and her one-line comment are kept, and can be switched off.
+
+## Coexistence
+
+The bundled **Memory** extension also summarizes a chat and places its summary in the prompt. Switch Memory off for
+chats LumiBooks files, or both summarize the same messages.
+
+## Next steps
+
+The Codex (agent-kept character, world and timeline records; needs a lorebook candidates door and a JSON-mode agent,
+since `ctx.llm` has no tool calling), tiers above volume, token-unit lags and windows, accept/discard previews, regex
+script passes, "release to lorebook", summary import/export, root/rebase across chats, profiles, lessons and the
+Memoria picture, live stream watching.
+
+## Development
+
+    node --test test/books.test.mjs test/kit.test.mjs
+
+The kit test boots a throwaway Sigma (`tools/extension-kit` of a Project Σ checkout; set `SIGMA_DIR` if it is not
+the sibling `ProjectSigma-main`) with a loopback model. `node dev/shots.mjs` draws the window in headless Chromium.
+
+## Licence
+
+AGPL-3.0-only, see [LICENSE](LICENSE). Parts adapted from Project Σ's bundled Memory extension (MIT) are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Credits
+
+LumiBooks by AMousePad, <https://github.com/AMousePad/LumiBooks>, AGPL-3.0-only. The prompts and Memoria's persona
+come from it. This extension is not affiliated with LumiBooks or its author.
