@@ -1,1 +1,236 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+/* LumiBooks' window: the head, the pills, the notes, the verbs, the switch, then the shelf of entries */
+.lbk {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-height: 0;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.lbk > * { min-width: 0; box-sizing: border-box; }
+
+.lbk-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs-sm);
+    font-size: var(--font-xs);
+    color: var(--text-secondary);
+}
+
+.lbk-covers { min-width: 0; }
+
+.lbk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex-shrink: 0;
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-pill);
+    background: var(--cl-ghost-faint);
+    border: 1px solid var(--cl-ghost-mid);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.lbk-chip.is-busy {
+    background: var(--cl-accent-tint);
+    border-color: var(--cl-accent-tint-border);
+    color: var(--accent);
+}
+
+.lbk-chip.is-failed {
+    border-color: var(--cl-error);
+    color: var(--cl-danger-text);
+}
+
+.lbk-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+}
+
+.lbk-pills:empty { display: none; }
+
+.lbk-pill {
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-pill);
+    background: var(--cl-ghost-faint);
+    border: 1px solid var(--cl-ghost-mid);
+    font-size: var(--font-2xs);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.lbk-pill.is-ready {
+    background: var(--cl-accent-tint);
+    border-color: var(--cl-accent-tint-border);
+    color: var(--accent);
+}
+
+.lbk-notes { display: flex; flex-direction: column; gap: var(--space-xs); }
+.lbk-notes:empty { display: none; }
+
+.lbk-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs-sm);
+    padding: var(--space-xs-sm) var(--space-sm);
+    border-radius: var(--radius-md);
+    background: var(--cl-ghost-faint);
+    border: 1px solid var(--cl-ghost-mid);
+    color: var(--text-primary);
+    font-size: var(--font-xs);
+    line-height: var(--leading-prose);
+}
+
+.lbk-note > i { color: var(--text-muted); }
+
+.lbk-note.is-warn {
+    background: color-mix(in srgb, var(--cl-warning) 12%, transparent);
+    border-color: color-mix(in srgb, var(--cl-warning) 35%, transparent);
+}
+
+.lbk-note.is-warn > i { color: var(--cl-warning); }
+
+.lbk-note.is-error {
+    background: color-mix(in srgb, var(--cl-error) 12%, transparent);
+    border-color: color-mix(in srgb, var(--cl-error) 35%, transparent);
+}
+
+.lbk-note.is-error > i { color: var(--cl-danger-text); }
+
+.lbk-note-text { flex: 1; min-width: 12em; overflow-wrap: anywhere; }
+
+.lbk-verbs, .lbk-entry-verbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs-sm);
+}
+
+.lbk-autorow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+
+.lbk-auto {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs-sm);
+    font-size: var(--font-xs);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.lbk-auto-off { flex-basis: 100%; }
+
+.lbk-note-verbs { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.lbk-drift { margin-bottom: var(--space-xs); }
+
+.lbk-maint { margin-top: var(--space-sm); }
+
+/* the shelf */
+.lbk-shelf { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+
+.lbk-section-title {
+    font-size: var(--font-2xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: var(--space-2xs);
+}
+
+.lbk-section { min-width: 0; }
+.lbk-bound { margin-top: var(--space-xs); min-width: 0; }
+.lbk-entry-body { min-width: 0; }
+
+.lbk-section-list { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+
+.lbk-entry { min-width: 0; margin-top: 0; }
+
+.lbk-entry > .cl-cwin-fold-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-xs);
+}
+
+.lbk-line {
+    min-width: 0;
+    color: var(--text-secondary);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Memoria's comment, dim, under the summary line */
+.lbk-comment {
+    grid-column: 2;
+    font-weight: 400;
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.lbk-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--font-xs);
+    line-height: var(--leading-prose);
+    color: var(--text-primary);
+}
+
+.lbk-keywords { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+
+.lbk-kw {
+    padding: 0 var(--space-xs);
+    border-radius: var(--radius-pill);
+    background: var(--cl-ghost-faint);
+    border: 1px solid var(--cl-ghost-mid);
+    font-size: var(--font-2xs);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.lbk-changed { font-size: var(--font-2xs); }
+
+.lbk-edit-title { width: 100%; }
+
+.lbk-edit-text {
+    width: 100%;
+    min-height: 12em;
+    resize: vertical;
+    line-height: var(--leading-prose);
+}
+
+.lbk-empty { padding: var(--space-md) var(--space-sm); }
+
+/* the settings' groups, numbers and prompts */
+.lbk-group { margin: var(--space-md) 0 0; }
+.lbk-group-hint { display: block; margin-bottom: var(--space-sm); }
+.lbk-count { width: 6.5em; }
+.lbk-prompt-field { width: 100%; resize: vertical; }
+
+/* the preview dialog */
+.lbk-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.lbk-preview-seg { align-self: flex-start; max-width: 100%; }
+.lbk-preview-out { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+
+.lbk-prompt {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-stack-mono);
+    font-size: var(--font-2xs);
+    line-height: var(--leading-prose);
+    color: var(--text-primary);
+}
+
+/* a phone: the verbs and the in-form controls keep a touch target */
+@media (max-width: 520px) {
+    .lbk-verbs > .cl-cwin-btn-text, .lbk-entry-verbs > .cl-cwin-btn-text { flex: 1 1 auto; }
+}
+
+html.cl-mobile .lbk-auto { min-height: var(--touch-target-min); }
+
+html.cl-mobile .lbk-edit-title { min-height: var(--touch-target-min); }

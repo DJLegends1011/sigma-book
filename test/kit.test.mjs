@@ -418,3 +418,40 @@ test('rebuild wipes and files again', async () => {
     assert.equal(s.entries[0].number, 1);
     assert.equal(calls.length, 1);
 });
+
+// the page half, run in node against the real host: the window and the settings draw
+test('the page half loads; the window draws the filed books and the settings section draws', async () => {
+    const chatId = await newChat(69);
+    await append(chatId, 'The seventieth line.');
+    await settle(chatId);
+    const errors = [];
+    const was = console.error;
+    console.error = (...a) => { errors.push(a.join(' ')); };
+    const page = await me.page();
+    try {
+        await page.boot();
+        assert.equal(page.host.getExtensionStatus('lumibooks').state, 'loaded');
+        const win = page.host.getChatWindows().find(w => w.id === 'shelf');
+        assert.ok(win, 'the window is registered');
+        assert.equal(win.label, 'LumiBooks');
+        const el = page.document.createElement('div');
+        win.render(el, { chatId, character: null, close() {} });
+        await win.onOpen({ chatId, character: null, close() {} });
+        const end = Date.now() + 8000;
+        while (!/messages filed/.test(el.innerHTML) && Date.now() < end) await new Promise(r => setTimeout(r, 50));
+        const html = el.innerHTML;
+        assert.match(html, /20 of 70 messages filed/);
+        assert.match(html, /Chapter 1 · Part \d+ · #1–#20 · 20 turns/);
+        assert.match(html, /Window 10 \/ 20/);
+        assert.match(html, /File automatically in this chat/);
+        const sec = page.document.createElement('div');
+        page.host.renderSettingsSection('lumibooks', sec);
+        assert.match(sec.innerHTML, /Messages per chapter/);
+        assert.match(sec.innerHTML, /Chapter prompt/);
+        win.onClose?.({ chatId });
+    } finally {
+        console.error = was;
+        await page.close();
+    }
+    assert.deepEqual(errors.filter(l => l.includes('lumibooks')), []);
+});
