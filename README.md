@@ -1,11 +1,29 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Sigma Book
 
-A Project Σ extension. Sigma Book files the old messages of a chat into **chapters** (a summary of a
-window of messages), binds old chapters into **arcs** and, if you switch volumes on, presses old arcs into
-**volumes**. Each summary sits in the prompt where the messages it covers used to be, and those messages are hidden
-from the prompt, so the story keeps its order and a long chat fits. A port of AMousePad's
-[LumiBooks](https://github.com/AMousePad/LumiBooks) for Lumiverse (2.0.1), the Books part of it.
+**Long chats stay readable for the model: Sigma Book turns old messages into short chapter summaries that stand
+in the prompt where those messages were.**
+
+A Project Σ extension. It files the old messages of a chat into **chapters** (a summary of a window of messages),
+binds old chapters into **arcs** and, if you switch volumes on, presses old arcs into **volumes**. Each summary sits in
+the prompt where the messages it covers used to be, and those messages are hidden from the prompt, so the story keeps
+its order and a long chat fits.
+
+> **Based on [LumiBooks](https://github.com/AMousePad/LumiBooks) by AMousePad**, an extension for Lumiverse. Sigma
+> Book is a port of its Books part (2.0.1) to Project Σ, and its built-in prompts are LumiBooks' own (AGPL-3.0). It
+> is a community port, not affiliated with AMousePad, LumiBooks or the Project Σ team. Thank you, AMousePad.
+
+<table>
+<tr><th>Desktop</th><th>Phone</th></tr>
+<tr>
+<td><img src="docs/images/desktop-entry.png" alt="The Sigma Book window beside a chat, an arc open with its summary and keywords" width="560"></td>
+<td><img src="docs/images/mobile-entry.png" alt="The Sigma Book window on a phone, an arc open" width="240"></td>
+</tr>
+</table>
+
+<img src="docs/images/desktop-settings.png" alt="Sigma Book's settings: connection, automatic filing, temperature, JSON, retries and voice" width="560">
+
+The pictures show a made-up demo story (Seraphina and Rowan) with a stand-in model.
 
 ## Use it
 
@@ -53,12 +71,18 @@ story; **Preview prompt** in the window shows exactly what is sent, so you can t
 
 ## What it reads, writes and sends
 
-- **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries.
+- **Reads:** the chat's messages (their text, and the speaker names the prompt uses) and its own entries. With Voice
+  set to "Same as Chat Assistant", also the Chat Assistant's Personality setting and that character's description,
+  personality and example dialogue.
 - **Writes:** its two tables (`x_sigma_book_entries`, `x_sigma_book_chats`, both declared for LAN Sync), and
   `extra['sigma-book']` and `extra.hidden` on every message it has filed. Deleting an entry, wiping the books or
   Resync visibility clears them again where they no longer belong.
 - **Sends:** the covered messages (and the earlier summaries, as context) to the connection you pick, as the user
-  message of a filing call, fenced as quoted text. Nothing leaves Sigma otherwise.
+  message of a filing call, fenced as quoted text; with a Voice, that character's texts go in the same call. Nothing
+  leaves Sigma otherwise: there is no other host and no telemetry.
+- **Runs:** a server half (plain JavaScript, no compiled code) that files in the background through Sigma's own model
+  connections. Switching it off does not undo what it filed: wipe a chat's books first if you want its messages back
+  (see below). A community extension, not the Project Σ team's.
 
 ## Differences from LumiBooks
 
@@ -111,10 +135,14 @@ the sibling `ProjectSigma-main`) with a loopback model. `node dev/shots.mjs` dra
 
 ## Licence
 
-AGPL-3.0-only, see [LICENSE](LICENSE). Parts adapted from Project Σ's bundled Memory extension (MIT) are listed in
+Copyright (C) 2026 DJLegends. Sigma Book is released under the GNU Affero General Public License v3.0 only
+(AGPL-3.0-only), see [LICENSE](LICENSE), as LumiBooks is. Parts adapted from Project Σ's bundled Memory extension (MIT) are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
-LumiBooks by AMousePad, <https://github.com/AMousePad/LumiBooks>, AGPL-3.0-only. The prompts
-come from it. This extension is not affiliated with LumiBooks or its author.
+- **[LumiBooks](https://github.com/AMousePad/LumiBooks) by AMousePad** (AGPL-3.0-only): the design of chapters,
+  arcs and volumes, and the built-in prompts in `server/prompts/`, are theirs. This port is not affiliated with
+  LumiBooks or its author.
+- Parts adapted from Project Σ's bundled Memory extension (MIT), listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Ported by DJLegends.

@@ -67,7 +67,7 @@ try {
     const msgs = (await me.api(`/chats/${chat}`)).body.messages;
     await me.api(`/chats/${chat}/messages`, 'PATCH', { ids: [msgs[1].id], hidden: false });
 
-    const browser = await chromium.launch({ executablePath: '/data/data/com.termux/files/usr/bin/chromium-browser', headless: true, args: ['--no-sandbox', '--disable-gpu', '--headless=new'] });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/data/data/com.termux/files/usr/bin/chromium-browser', headless: true, args: ['--no-sandbox', '--disable-gpu', '--headless=new'] });
     for (const [label, width, height, mobile] of [['desktop', 1400, 900, false], ['phone', 390, 844, true]]) {
         const ctxp = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
         const page = await ctxp.newPage();
