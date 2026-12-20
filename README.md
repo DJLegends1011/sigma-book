@@ -89,9 +89,10 @@ story; **Preview prompt** in the window shows exactly what is sent, so you can t
 - Summaries live in this extension's own table and are placed by a prompt block right before the chat history, not
   as world-book entries. Because the covered messages are always the oldest and hidden, that is where they were.
 - Token windows and lags, the tiers above volume (series … universe), accept/discard previews, regex passes over
-  summaries, "release to lorebook", import/export, profiles, lessons and the original's mascot picture are not here.
+  summaries, "release to lorebook", import/export, profiles and lessons are not here.
 - Tokens are estimated (`ceil(characters / 4)`).
-- The original's librarian persona is not carried over. Summaries are plain unless you pick a **Voice** (below); each entry keeps a one-line comment, shown in the window and never placed in the prompt.
+- Summaries are written plainly unless you pick a **Voice** (below). Each entry keeps a one-line comment on what it
+  changed, shown in the window and never placed in the prompt.
 
 ## Voice
 
@@ -102,8 +103,7 @@ summary prompt as quoted text about how that character sounds, so it **costs tha
 filing**. The summary rules and the JSON shape still win over the voice, and a chat whose own character is the
 Personality gets no voice. The Preview prompt shows the voice block when it applies.
 
-Your own prompts can use `{{opener}}` and `{{short_comment_rules}}` (the older `{{memoria_opener}}` and
-`{{memoria_short_comment_rules}}` still work).
+Your own prompts can use `{{opener}}` and `{{short_comment_rules}}`.
 
 ## Before you switch it off
 
@@ -123,8 +123,7 @@ chats Sigma Book files, or both summarize the same messages.
 
 The Codex (agent-kept character, world and timeline records; needs a lorebook candidates door and a JSON-mode agent,
 since `ctx.llm` has no tool calling), tiers above volume, token-unit lags and windows, accept/discard previews, regex
-script passes, "release to lorebook", summary import/export, root/rebase across chats, profiles, lessons and the
-mascot picture, live stream watching.
+script passes, "release to lorebook", summary import/export, root/rebase across chats, profiles, lessons, live stream watching.
 
 ## Development
 

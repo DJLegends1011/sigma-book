@@ -31,7 +31,7 @@ const upstream = http.createServer(async (req, res) => {
             ? '# The Long Ride\nTime period: three days.\n\n## Major Beats\n- Wren leaves the library at dusk with the sealed letter.\n- The bridge guard demands a toll she cannot pay, so she trades the silver lantern.\n- They share a fire; he admits he knew her mother.\n\n## Outcome & Continuity\n- The lantern is gone. The letter is unopened. Someone follows them.'
             : `Wren and the stranger walk the river road. Beat ${n}: a lantern is lit, a promise is made, and nothing is said about the letter.`,
         keywords: ['lantern', 'river road', 'sealed letter', 'toll bridge'],
-        short_comment: ['Alas, a lovely lantern scene.', 'Quietly, I kept this one for myself.', 'Brave little librarian, brave and pretty.'][n % 3],
+        short_comment: ['Wren trades the lantern to cross the bridge.', 'The stranger admits he knew her mother.', 'Someone starts following them.'][n % 3],
     });
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }], model: 'loopback-1' }));
@@ -50,11 +50,11 @@ try {
     await me.api('/llm/profiles', 'POST', { name: 'loopback', kind: 'openai', baseUrl: `http://127.0.0.1:${upstream.address().port}/v1`, apiKey: 'k', model: 'loop' });
     const set = (v) => me.api('/settings', 'PATCH', Object.fromEntries(Object.entries(v).map(([k, x]) => [`ext:sigma-book:${k}`, x])));
     await set({ lag: 6, window: 5, arcAfter: 3, arcLag: 2, volumes: true, volumeAfter: 2, volumeLag: 1 });
-    const { id: charId } = await me.importCard({ name: 'Wren', description: 'A quiet librarian.', first_mes: 'Hello.' });
+    const { id: charId } = await me.importCard({ name: 'Wren', description: 'A quiet traveller.', first_mes: 'Hello.' });
     const chat = (await me.api(`/characters/${charId}/chats`, 'POST', { name: 'The long ride' })).body.id;
     const messages = Array.from({ length: 79 }, (_, i) => ({ name: i % 2 ? 'Wren' : 'User', is_user: i % 2 === 0, is_system: false, mes: `Line ${i} of the story.`, send_date: 1700000000000 + i * 1000 }));
     await me.api(`/chats/${chat}/messages`, 'PUT', { messages });
-    await me.api(`/chats/${chat}/messages`, 'POST', { mes: 'The eightieth line, which wakes the librarian.' });
+    await me.api(`/chats/${chat}/messages`, 'POST', { mes: 'The eightieth line, which makes a chapter due.' });
     const books = me.ext('sigma-book');
     for (let i = 0; i < 100; i++) {
         await new Promise(r => setTimeout(r, 200));

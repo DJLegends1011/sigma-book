@@ -250,9 +250,6 @@ export function buildPrompt({ kind, templates, custom = '', voice = null, header
         target_percent: percent,
         opener: header,
         short_comment_rules: COMMENT_RULE,
-        // the names an own prompt written before these were renamed still uses
-        memoria_opener: header,
-        memoria_short_comment_rules: COMMENT_RULE,
     };
     const template = String(custom || '').trim() ? custom : templates.base;
     // the directive is a variable of its own with variables inside it, so it goes in first

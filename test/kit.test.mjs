@@ -68,7 +68,7 @@ const DEFAULTS = { auto: true, lag: 40, window: 20, chapterTarget: 15, previous:
 
 let made = 0;
 async function newChat(count, { name = 'Wren' } = {}) {
-    const { id } = await me.importCard({ name, description: 'A quiet librarian.', first_mes: 'Hello.' });
+    const { id } = await me.importCard({ name, description: 'A quiet traveller.', first_mes: 'Hello.' });
     const c = await me.api(`/characters/${id}/chats`, 'POST', { name: `Chat ${++made}` });
     assert.ok(c.body?.id, JSON.stringify(c.body));
     const messages = Array.from({ length: count }, (_, i) => ({
