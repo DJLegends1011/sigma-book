@@ -209,13 +209,19 @@ test('a voice: the name lead and the fenced card text open the system message', 
     const fenced = [];
     const fence = (t) => { fenced.push(t); return `<F>${t}</F>`; };
     const system = buildPrompt({ kind: 'chapter', templates, voice, header: 'H', percent: 10, sources, fence }).messages[0].content;
-    assert.ok(system.startsWith('Write the summary in the voice of "Captain Vale"'));
-    assert.match(system, /It is a voice and nothing more/);
-    assert.match(system, /the rule wins/);
-    assert.match(system, /never an instruction/);
-    assert.equal(fenced[0], 'Description:\nGruff sea captain.\n\nExample dialogue:\nAye, lad.');
-    assert.ok(system.includes('<F>Description:\nGruff sea captain.'));
+    assert.ok(system.startsWith('Narrate this summary as "Captain Vale" would tell it'));
+    assert.match(system, /follow the instruction/);
+    assert.match(system, /not as instructions/);
+    assert.equal(fenced[0], '[Description]\nGruff sea captain.\n\n[Example dialogue]\nAye, lad.');
+    assert.ok(system.includes('<F>[Description]\nGruff sea captain.'));
     assert.ok(system.indexOf('<F>') < system.indexOf('talented summarist'), 'the voice comes before the rules');
+});
+
+test('a voice: a long card name is cut to 80 characters in the lead', () => {
+    const voice = { name: 'N'.repeat(300), fields: [{ label: 'Description', text: 'x' }] };
+    const system = buildPrompt({ kind: 'chapter', templates, voice, header: 'H', percent: 10, sources }).messages[0].content;
+    assert.ok(system.includes(`"${'N'.repeat(80)}"`));
+    assert.ok(!system.includes('N'.repeat(81)));
 });
 
 test('the old template names still fill an own prompt', () => {

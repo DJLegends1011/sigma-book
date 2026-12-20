@@ -164,7 +164,7 @@ export function register(router, ctx) {
         const card = ctx.stores.characters.getCharacter(db, id)?.card?.data;
         if (!card) return null;
         const name = String(card.name || '').trim() || 'Character';
-        // only these two names are filled; any other macro in a card stays as written
+        // {{char}} and {{user}} become names; other macros are left untouched
         const filled = (text) => text.replace(/\{\{\s*char\s*\}\}/gi, () => name).replace(/\{\{\s*user\s*\}\}/gi, () => names.userName);
         const fields = VOICE_FIELDS
             .map(([key, label]) => ({ label, text: filled(typeof card[key] === 'string' ? card[key].trim() : '') }))

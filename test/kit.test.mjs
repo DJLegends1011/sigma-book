@@ -541,9 +541,9 @@ test('voice: assistant puts the picked character fenced in the system message, i
         const dry = await books(`/chats/${chatId}/dry-run?kind=chapter`);
         assert.equal(dry.status, 200, JSON.stringify(dry.body));
         const system = dry.body.messages[0].content;
-        assert.ok(system.startsWith('Write the summary in the voice of "Captain Vale"'), system.slice(0, 200));
-        assert.match(system, /~~~\nDescription:\nA gruff sea captain who calls everyone lad\./);
-        assert.match(system, /Example dialogue:\nCaptain Vale: Aye, User, steady now\./, 'only {{char}} and {{user}} are filled');
+        assert.ok(system.startsWith('Narrate this summary as "Captain Vale" would tell it'), system.slice(0, 200));
+        assert.match(system, /~~~\n\[Description\]\nA gruff sea captain who calls everyone lad\./);
+        assert.match(system, /\[Example dialogue\]\nCaptain Vale: Aye, User, steady now\./, 'only {{char}} and {{user}} are filled');
         assert.ok(!system.includes('Personality:'), 'an empty field is dropped');
         assert.ok(system.indexOf('Captain Vale') < system.indexOf('talented summarist'));
         calls.length = 0;
@@ -551,7 +551,7 @@ test('voice: assistant puts the picked character fenced in the system message, i
         const filed = await settle(chatId);
         assert.equal(filed.failed, null);
         assert.equal(calls.length, 1);
-        assert.match(calls[0].system, /~~~\nDescription:\nA gruff sea captain/);
+        assert.match(calls[0].system, /~~~\n\[Description\]\nA gruff sea captain/);
         assert.ok(!calls[0].user.includes('gruff sea captain'), 'the card text is in the system message only');
         assert.equal(filed.entries[0].comment, 'Such a lovely scene.');
     } finally { await setPersonality(''); await set(DEFAULTS); }
