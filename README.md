@@ -23,7 +23,8 @@ are about a quarter of the characters, because no tokenizer reaches an extension
 
 When a filing fails (the connection is down, or the model doesn't answer the JSON asked for), the window says why,
 and automation leaves that chat alone for 10 minutes so a broken connection isn't asked again on every message.
-**Retry** and the other buttons work at once.
+**Retry** and the other buttons work at once. One automatic job files at most five entries, so an old long chat
+catches up a few entries per message; **File all** files everything that is due at once.
 
 `{{lumibooks}}` in a preset writes the placed books wherever you like (set Placement to "Only where a preset writes
 {{lumibooks}}" to stop the automatic block).
@@ -45,6 +46,15 @@ and automation leaves that chat alone for 10 minutes so a broken connection isn'
   summaries, "release to lorebook", import/export, profiles, lessons and the Memoria picture are not here.
 - Tokens are estimated (`ceil(characters / 4)`).
 - Memoria's persona and her one-line comment are kept, and can be switched off.
+
+## Before you switch it off
+
+The messages Memoria filed stay hidden when LumiBooks is switched off or removed, but the books stop reaching the
+prompt, so the model loses that part of the story. First open the LumiBooks window in each filed chat and use
+**Maintenance > Wipe books**: it shows every filed message again and deletes the books.
+
+A branch keeps the books that end before the branch point. A chapter the branch cuts through is dropped (its
+messages show again), and so is a chapter whose messages were deleted after it was filed.
 
 ## Coexistence
 

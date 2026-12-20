@@ -17,6 +17,8 @@ const ENTRIES = 'x_lumibooks_entries';
 const CHATS = 'x_lumibooks_chats';
 const CHANGED = 'the chat changed while Memoria was writing; nothing was filed';
 const STEP_CAP = 5000;
+// one automatic job files at most this many entries; the next message carries on, so an old long chat is not filed whole unasked
+const AUTO_STEPS = 5;
 const FAILURE_CHARS = 600;
 // after a failed filing, automation leaves the chat alone this long: a broken connection is not asked again on every message
 const AUTO_BACKOFF_MS = 10 * 60 * 1000;
@@ -306,11 +308,13 @@ export function register(router, ctx) {
     }
 
     // chapters while due, then arcs, then volumes
-    async function loop(db, user, chatId, signal, progress) {
+    async function loop(db, user, chatId, signal, progress, { auto = false } = {}) {
         let done = 0;
+        // an automatic run stops when the account switches filing off or the chat is paused meanwhile
+        const stopAuto = () => auto && (done >= AUTO_STEPS || !readSettings(db).auto || !!chatRow(db, chatId)?.paused);
         for (const kind of KINDS) {
             for (let i = 0; i < STEP_CAP; i++) {
-                if (signal.aborted) return;
+                if (signal.aborted || stopAuto()) return;
                 progress({ done, note: `the ${kind} after ${done} filed` });
                 const out = await step(db, user, chatId, { kind }, signal);
                 if (out === 'gone') return;
@@ -342,7 +346,7 @@ export function register(router, ctx) {
     const enqueueAuto = (db, chatId) => ctx.jobs.run(db, {
         key: `auto:${chatId}`,
         label: `Memoria is filing ${chatName(db, chatId)}`,
-        run: ({ db: jobDb, user, signal, progress }) => loop(jobDb, user, chatId, signal, progress),
+        run: ({ db: jobDb, user, signal, progress }) => loop(jobDb, user, chatId, signal, progress, { auto: true }),
     });
 
     const ACTIONS = {
@@ -363,6 +367,10 @@ export function register(router, ctx) {
         label: `Memoria is ${label} ${chatName(db, chatId)}`,
         run: ({ db: jobDb, user, signal, progress }) => run(jobDb, user, chatId, { signal, progress }),
     });
+
+    // a change to the books while Memoria writes would be undone or doubled by her commit: refused until she is done
+    const busy = (db, chatId) => onTheWay(jobsOf(db, chatId)).length > 0;
+    const BUSY = 'Memoria is working on this chat; wait for her job to end (or cancel it in the bell)';
 
     // ---- events
     // a branch keeps the parent's books as far as the branch reaches
@@ -502,6 +510,7 @@ export function register(router, ctx) {
         if (!Object.hasOwn(ACTIONS, action)) return httpFail(res, 400, `action is one of ${Object.keys(ACTIONS).join(', ')}`);
         if (onTheWay(jobsOf(req.db, chatId)).length) return httpFail(res, 409, 'Memoria is already working on this chat');
         const state = load(req.db, chatId);
+        if (!state) return httpFail(res, 404, 'no such chat');
         const { plan, settings: s } = state;
         let why = '';
         if (action === 'chapter') why = whyNothing('chapter', plan, s);
@@ -533,6 +542,7 @@ export function register(router, ctx) {
             if (v !== undefined && (typeof v !== 'string' || v.length > TEXT_MAX)) return httpFail(res, 400, `${name} is text of at most ${TEXT_MAX} characters`);
         }
         if (title === undefined && content === undefined) return httpFail(res, 400, 'name the title or the content');
+        if (busy(req.db, chatId)) return httpFail(res, 409, BUSY);
         if (content !== undefined && !content.trim()) return httpFail(res, 400, 'the content cannot be empty');
         const found = req.db.transaction(() => {
             const now = Date.now();
@@ -550,6 +560,7 @@ export function register(router, ctx) {
 
     router.delete('/chats/:chatId/entries/:entryId', ctx.requireChat, (req, res) => {
         const { chatId, entryId } = req.params;
+        if (busy(req.db, chatId)) return httpFail(res, 409, BUSY);
         const out = req.db.transaction(() => {
             const entries = entriesOf(req.db, chatId);
             const entry = entries.find(e => e.id === entryId);
@@ -574,9 +585,10 @@ export function register(router, ctx) {
     // a tagged message whose entry is gone is let go; a tagged one the user made visible is hidden again
     router.post('/chats/:chatId/resync', ctx.requireChat, (req, res) => {
         const { chatId } = req.params;
+        if (busy(req.db, chatId)) return httpFail(res, 409, BUSY);
+        if (!load(req.db, chatId)) return httpFail(res, 404, 'no such chat');
         const out = req.db.transaction(() => {
-            const state = load(req.db, chatId);
-            const { plan } = state;
+            const { plan } = load(req.db, chatId);
             for (const r of plan.orphans) releaseMessage(req.db, chatId, r);
             for (const r of plan.strays) fileMessage(req.db, chatId, r, tagOf(r.msg));
             if (plan.orphans.length || plan.strays.length) report(req.db, chatId);
@@ -586,6 +598,7 @@ export function register(router, ctx) {
     });
 
     router.post('/chats/:chatId/wipe', ctx.requireChat, (req, res) => {
+        if (busy(req.db, req.params.chatId)) return httpFail(res, 409, BUSY);
         res.json({ ok: true, released: wipe(req.db, req.params.chatId, { keepRow: false }) });
     });
 
@@ -594,6 +607,7 @@ export function register(router, ctx) {
         const kind = String(req.query.kind || 'chapter');
         if (!KINDS.includes(kind)) return httpFail(res, 400, `kind is one of ${KINDS.join(', ')}`);
         const state = load(req.db, chatId);
+        if (!state) return httpFail(res, 404, 'no such chat');
         const why = whyNothing(kind, state.plan, state.settings);
         if (why) return httpFail(res, 409, why);
         const prep = prepare(req.db, chatId, { kind, manual: true }, state);

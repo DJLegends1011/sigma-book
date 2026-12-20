@@ -13,7 +13,11 @@ const SOON_MS = 400;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
 
+// the open window's follower, so dispose can stop its timers when the extension is switched off
+let current = null;
+
 export default {
+    dispose() { current?.rest(); current = null; },
     init(ctx) {
         const { CoreAPI } = ctx;
         const esc = (s) => CoreAPI.escapeHtml(s);
@@ -27,7 +31,7 @@ export default {
             icon: 'fa-book-bookmark',
             min: { w: 26, h: 30 },
             // render runs once, then onOpen on every open (the first included), which reads
-            render(bodyEl) { view = mountShelf(bodyEl); },
+            render(bodyEl) { view = current = mountShelf(bodyEl); },
             onOpen: ({ chatId }) => view?.show(chatId),
             onClose: () => view?.rest(),
         });

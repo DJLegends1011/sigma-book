@@ -202,6 +202,9 @@ test('arcs bind the oldest chapters; volumes press arcs; the prompt holds volume
         const chatId = await newChat(29);
         calls.length = 0;
         await append(chatId, 'The thirtieth line.');
+        // an automatic job files at most five; File all finishes what is due
+        assert.equal((await settle(chatId)).entries.length, 5);
+        assert.equal((await books(`/chats/${chatId}/run`, 'POST', { action: 'all' })).status, 200);
         const s = await settle(chatId);
         assert.equal(s.failed, null, JSON.stringify(s.failed));
         const tier = (t, active) => s.entries.filter(e => e.tier === t && (active === undefined || e.active === active));
@@ -478,4 +481,59 @@ test('the page half loads; the window draws the filed books and the settings sec
         await page.close();
     }
     assert.deepEqual(errors.filter(l => l.includes('lumibooks')), []);
+});
+
+test('an old long chat is filed a few entries per message, never whole unasked; a pause stops a running job', async () => {
+    await set({ lag: 2, window: 2 });
+    try {
+        const chatId = await newChat(31);
+        calls.length = 0;
+        await append(chatId, 'A new line wakes her.');
+        let s = await settle(chatId);
+        assert.equal(s.failed, null);
+        assert.equal(s.entries.length, 5, 'one automatic job files five chapters');
+        assert.ok(s.counts.chapterDue, 'more is due; the next message carries on');
+        // File all is the user's own verb: it files everything that is due
+        assert.equal((await books(`/chats/${chatId}/run`, 'POST', { action: 'all' })).status, 200);
+        s = await settle(chatId);
+        assert.equal(s.counts.chapterDue, false);
+        // a pause while an automatic job waits on the model stops it after that step
+        const other = await newChat(31);
+        let release;
+        mock.hold = new Promise(r => { release = r; });
+        calls.length = 0;
+        await append(other, 'A new line wakes her.');
+        const end = Date.now() + 5000;
+        while (!calls.length && Date.now() < end) await new Promise(r => setTimeout(r, 30));
+        assert.equal(calls.length, 1);
+        assert.equal((await books(`/chats/${other}`, 'PUT', { paused: true })).status, 200);
+        mock.hold = null;
+        release();
+        s = await settle(other);
+        assert.equal(s.entries.length, 1, 'the step under way lands; no further step starts');
+    } finally { mock.hold = null; await set({ lag: 40, window: 20 }); }
+});
+
+test('while Memoria works, wipe, resync, delete and edit are refused', async () => {
+    const chatId = await newChat(69);
+    await append(chatId, 'The seventieth line.');
+    const first = await settle(chatId);
+    assert.equal(first.entries.length, 1);
+    const entryId = first.entries[0].id;
+    let release;
+    mock.hold = new Promise(r => { release = r; });
+    calls.length = 0;
+    try {
+        assert.equal((await books(`/chats/${chatId}/entries/${entryId}/regenerate`, 'POST')).status, 200);
+        const end = Date.now() + 5000;
+        while (!calls.length && Date.now() < end) await new Promise(r => setTimeout(r, 30));
+        for (const [p, m, b] of [['/wipe', 'POST'], ['/resync', 'POST'], [`/entries/${entryId}`, 'DELETE'], [`/entries/${entryId}`, 'PUT', { title: 'Mine' }]]) {
+            const r = await books(`/chats/${chatId}${p}`, m, b);
+            assert.equal(r.status, 409, `${m} ${p}`);
+            assert.match(r.body.error, /Memoria is working/);
+        }
+    } finally { mock.hold = null; release(); }
+    const s = await settle(chatId);
+    assert.equal(s.entries.length, 1);
+    assert.equal(s.failed, null);
 });
